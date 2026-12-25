@@ -8,6 +8,29 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+static char g_workspace_dir[PATH_MAX] = "";
+
+static void ensure_workspace_dir(void) {
+    if (g_workspace_dir[0]) return;
+    const char *home = getenv("HOME");
+    if (!home) home = "/tmp";
+    char *ws = g_strdup_printf("%s/azazel-workspace", home);
+    g_mkdir_with_parents(ws, 0755);
+    g_strlcpy(g_workspace_dir, ws, sizeof(g_workspace_dir));
+    g_free(ws);
+}
+
+static gboolean is_safe_relpath(const char *rel) {
+    if (!rel || !rel[0] || rel[0] == '/' || rel[0] == '\\') return FALSE;
+    if (strstr(rel, "..")) return FALSE;
+    if (strlen(rel) > 512) return FALSE;
+    for (size_t i = 0; rel[i]; i++) {
+        unsigned char c = (unsigned char)rel[i];
+        if (c < 32 || c == ':' || c == '\x7f') return FALSE;
+    }
+    return TRUE;
+}
+
 static void ensure_config_dir(char *out_dir, size_t max_len) {
     const char *home = getenv("HOME");
     if (!home) home = "/tmp";
@@ -84,12 +107,14 @@ static char *build_system_json(void) {
     char cwd_esc[PATH_MAX * 2];
     json_escape(cwd, cwd_esc, sizeof(cwd_esc));
 
-    char cfg_esc[PATH_MAX * 2];
+    char cfg_esc[PATH_MAX * 2], ws_esc[PATH_MAX * 2];
+    ensure_workspace_dir();
     json_escape(cfg_dir, cfg_esc, sizeof(cfg_esc));
+    json_escape(g_workspace_dir, ws_esc, sizeof(ws_esc));
 
     off += (size_t)snprintf(buf + off, cap - off,
-        "{\"cwd\":\"%s\",\"host\":\"%s\",\"configDir\":\"%s\",\"savedState\":%s,\"agents\":[",
-        cwd_esc, host, cfg_esc, saved_accounts);
+        "{\"cwd\":\"%s\",\"host\":\"%s\",\"configDir\":\"%s\",\"workspaceDir\":\"%s\",\"savedState\":%s,\"agents\":[",
+        cwd_esc, host, cfg_esc, ws_esc, saved_accounts);
     free(saved_accounts);
 
     const char *agents[] = {"claude", "codex", "gemini", "git", "rustc", "cargo", "node", "python3", "docker"};
@@ -230,20 +255,69 @@ static void launch_terminal_login(const char *provider, const char *profile_id) 
     g_free(profile_dir);
 }
 
+static void notify_js_file_result(WebKitWebView *webview, const char *rel, gboolean ok, gsize bytes, const char *err) {
+    if (!webview) return;
+    char rel_esc[1024], err_esc[512];
+    json_escape(rel ? rel : "", rel_esc, sizeof(rel_esc));
+    json_escape(err ? err : "", err_esc, sizeof(err_esc));
+    char *js = g_strdup_printf(
+        "window.onAzazelFileResult && window.onAzazelFileResult(\"%s\", %s, %" G_GSIZE_FORMAT ", \"%s\");",
+        rel_esc, ok ? "true" : "false", bytes, err_esc);
+    webkit_web_view_evaluate_javascript(webview, js, -1, NULL, NULL, NULL, NULL, NULL);
+    g_free(js);
+}
+
 static void on_js_message(WebKitUserContentManager *mgr, WebKitJavascriptResult *res, gpointer user_data) {
     (void)mgr;
-    (void)user_data;
+    WebKitWebView *webview = WEBKIT_WEB_VIEW(user_data);
     JSCValue *val = webkit_javascript_result_get_js_value(res);
     if (!val || !jsc_value_is_string(val)) return;
 
     char *raw = jsc_value_to_string(val);
     if (!raw) return;
 
-    /* Simple prefix protocol: "SAVE:<json>" | "ENV:<shell_lines>" | "LOGIN:<provider>:<id>" */
+    /* Prefix protocol: SAVE: | ENV: | LOGIN: | SET_WS: | OPEN_WS | WRITE:<rel>\n<content> */
     char cfg_dir[PATH_MAX];
     ensure_config_dir(cfg_dir, sizeof(cfg_dir));
+    ensure_workspace_dir();
 
-    if (strncmp(raw, "SAVE:", 5) == 0) {
+    if (strncmp(raw, "WRITE:", 6) == 0) {
+        const char *p = raw + 6;
+        const char *nl = strchr(p, '\n');
+        if (!nl) {
+            notify_js_file_result(webview, "", FALSE, 0, "Missing newline separator");
+        } else {
+            char *rel = g_strndup(p, (gsize)(nl - p));
+            g_strstrip(rel);
+            const char *content = nl + 1;
+            if (!is_safe_relpath(rel)) {
+                notify_js_file_result(webview, rel, FALSE, 0, "Unsafe path (relative path inside workspace only)");
+            } else {
+                char *full = g_build_filename(g_workspace_dir, rel, NULL);
+                char *parent = g_path_get_dirname(full);
+                g_mkdir_with_parents(parent, 0755);
+                GError *gerr = NULL;
+                gsize len = strlen(content);
+                gboolean ok = g_file_set_contents(full, content, (gssize)len, &gerr);
+                notify_js_file_result(webview, rel, ok, len, gerr ? gerr->message : "");
+                if (gerr) g_error_free(gerr);
+                g_free(parent);
+                g_free(full);
+            }
+            g_free(rel);
+        }
+    } else if (strncmp(raw, "SET_WS:", 7) == 0) {
+        const char *ws = raw + 7;
+        if (ws[0] == '/' && !strstr(ws, "..")) {
+            g_mkdir_with_parents(ws, 0755);
+            g_strlcpy(g_workspace_dir, ws, sizeof(g_workspace_dir));
+        }
+    } else if (strcmp(raw, "OPEN_WS") == 0) {
+        char *cmd = g_strdup_printf("xdg-open '%s' >/dev/null 2>&1 &", g_workspace_dir);
+        int rc = system(cmd);
+        (void)rc;
+        g_free(cmd);
+    } else if (strncmp(raw, "SAVE:", 5) == 0) {
         char *path = g_strdup_printf("%s/accounts.json", cfg_dir);
         FILE *fp = fopen(path, "wb");
         if (fp) {
@@ -336,10 +410,9 @@ int main(int argc, char **argv) {
     g_signal_connect(window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
 
     WebKitUserContentManager *ucm = webkit_user_content_manager_new();
-    g_signal_connect(ucm, "script-message-received::azazel", G_CALLBACK(on_js_message), NULL);
-    webkit_user_content_manager_register_script_message_handler(ucm, "azazel");
-
     WebKitWebView *webview = WEBKIT_WEB_VIEW(webkit_web_view_new_with_user_content_manager(ucm));
+    g_signal_connect(ucm, "script-message-received::azazel", G_CALLBACK(on_js_message), webview);
+    webkit_user_content_manager_register_script_message_handler(ucm, "azazel");
     GdkRGBA bg = {0.02, 0.015, 0.01, 1.0};
     webkit_web_view_set_background_color(webview, &bg);
     WebKitSettings *settings = webkit_web_view_get_settings(webview);

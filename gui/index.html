@@ -508,25 +508,50 @@
     display: flex; flex-direction: column; gap: 14px;
   }
   .msg {
-    max-width: 82%;
-    padding: 12px 15px;
+    max-width: 96%;
+    padding: 13px 16px;
     border-radius: 12px;
     font-size: 13.5px;
     line-height: 1.6;
-    white-space: pre-wrap;
     word-break: break-word;
   }
   .msg-user {
     align-self: flex-end;
+    max-width: 78%;
     background: linear-gradient(135deg, rgba(var(--rgb-base), 0.22), rgba(var(--rgb-base), 0.12));
     border: 1px solid var(--border-hi);
     color: var(--bright);
+    white-space: pre-wrap;
   }
   .msg-ai {
-    align-self: flex-start;
+    align-self: stretch;
     background: #0b0906;
     border: 1px solid var(--border);
     color: var(--text);
+  }
+  .msg-text { white-space: pre-wrap; margin-bottom: 6px; }
+  .code-card {
+    margin: 10px 0;
+    border: 1px solid var(--border-hi);
+    border-radius: 9px;
+    overflow: hidden;
+    background: #070604;
+  }
+  .code-card-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 11px;
+    background: rgba(var(--rgb-base), 0.09);
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .code-card-head .fname { color: var(--bright); font-weight: 700; }
+  .code-card pre {
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #f3efe6;
+    margin: 0;
   }
   .msg-meta {
     margin-top: 6px;
@@ -621,13 +646,18 @@
       <section class="view active" id="view-chat">
         <div class="chat-shell">
           <div class="chat-head">
-            <span class="pt-badge">WORKERS AI + BYO KEY</span>
+            <span class="pt-badge">AGENT + FILES</span>
             <select id="chatModelSel">
               <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Cloudflare AI · Llama 3.3 70B (Free)</option>
               <option value="@cf/meta/llama-3.2-11b-vision-instruct">Cloudflare AI · Llama 3.2 11B (Fast)</option>
               <option value="external">External API / Antigravity (from Config &amp; API)</option>
             </select>
-            <span class="mono" style="margin-left:auto;font-size:11.5px;color:var(--dim)" id="chatStatusTxt">Ready · real tok/s synced to AGY Powertool</span>
+            <label class="toggle-wrap" id="autoApplyToggle" style="font-size:12px;font-weight:600" title="Automatically save file= code blocks to your local workspace in desktop azazel-gui">
+              <span class="switch" id="autoApplySwitch" style="width:36px;height:20px"></span>
+              <span>Auto-Apply Files</span>
+            </label>
+            <button class="btn btn-sm" id="openWsBtn" title="Open workspace folder">📂 <span id="wsShortLabel">~/azazel-workspace</span></button>
+            <span class="mono" style="margin-left:auto;font-size:11.5px;color:var(--dim)" id="chatStatusTxt">Ready</span>
             <button class="btn btn-sm" id="chatClearBtn">↺ Clear</button>
           </div>
 
@@ -2020,6 +2050,118 @@ const CHAT_API_URL = location.protocol.startsWith("http")
   : "https://azazel-preview.gbetokuon.workers.dev/api/chat";
 const chatHistory = [];
 let chatBusy = false;
+let autoApplyFiles = false;
+const hasNativeBridge = Boolean(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.azazel);
+
+window.onAzazelFileResult = (rel, ok, bytes, err) => {
+  if (ok) {
+    toast(`💾 Saved ${rel} (${bytes} bytes)`);
+    logEvent(`[file] Saved ${rel} (${bytes} bytes)`);
+  } else {
+    toast(`⚠ Failed ${rel}: ${err}`);
+    logEvent(`[file] Error saving ${rel}: ${err}`);
+  }
+};
+
+document.getElementById("autoApplyToggle").addEventListener("click", () => {
+  autoApplyFiles = !autoApplyFiles;
+  document.getElementById("autoApplySwitch").className = "switch" + (autoApplyFiles ? " on" : "");
+  toast(autoApplyFiles ? "Auto-Apply Files ON (writes inside workspace)" : "Auto-Apply Files OFF");
+});
+if (SYSTEM_DATA.workspaceDir) {
+  const parts = SYSTEM_DATA.workspaceDir.split("/");
+  document.getElementById("wsShortLabel").textContent = parts.slice(-2).join("/");
+}
+document.getElementById("openWsBtn").addEventListener("click", () => {
+  if (hasNativeBridge) nativeSend("OPEN_WS");
+  else toast("Mở trong app desktop azazel-gui để lưu trực tiếp ra đĩa (hoặc bấm Download trên mỗi block code).");
+});
+
+function saveCodeBlock(filename, code) {
+  if (hasNativeBridge && filename) {
+    nativeSend(`WRITE:${filename}\n${code}`);
+  } else {
+    const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (filename || "snippet.txt").split("/").pop();
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`Downloaded ${a.download}`);
+  }
+}
+
+function renderRichAssistantContent(container, rawText, meta) {
+  container.innerHTML = "";
+  const fenceRe = /```([^\n`]*)\n([\s\S]*?)```/g;
+  let last = 0, match, written = 0;
+
+  while ((match = fenceRe.exec(rawText)) !== null) {
+    if (match.index > last) {
+      const p = document.createElement("div");
+      p.className = "msg-text";
+      p.textContent = rawText.slice(last, match.index).trim();
+      if (p.textContent) container.appendChild(p);
+    }
+    const header = match[1].trim();
+    const code = match[2];
+    const fileMatch = header.match(/file=([^\s]+)/i);
+    const filename = fileMatch ? fileMatch[1].replace(/^['"]|['"]$/g, "") : "";
+    const lang = header.replace(/file=[^\s]+/i, "").trim() || "code";
+
+    const card = document.createElement("div");
+    card.className = "code-card";
+    const head = document.createElement("div");
+    head.className = "code-card-head mono";
+    head.innerHTML = `<span class="fname">${filename || lang}</span><span style="color:var(--muted)">${lang} · ${code.length} bytes</span>`;
+
+    const spacer = document.createElement("span");
+    spacer.style.marginLeft = "auto";
+    head.appendChild(spacer);
+
+    const copyBtn = document.createElement("button");
+    copyBtn.className = "btn btn-sm";
+    copyBtn.textContent = "Copy";
+    copyBtn.onclick = () => { navigator.clipboard?.writeText(code); toast("Copied!"); };
+    head.appendChild(copyBtn);
+
+    const saveBtn = document.createElement("button");
+    saveBtn.className = "btn btn-sm btn-primary";
+    saveBtn.textContent = hasNativeBridge ? (filename ? "💾 Save File" : "Save...") : "↓ Download";
+    saveBtn.onclick = () => {
+      const target = filename || prompt("File name inside ~/azazel-workspace:", `snippet.${lang === "code" ? "txt" : lang}`);
+      if (target) saveCodeBlock(target, code);
+    };
+    head.appendChild(saveBtn);
+
+    const pre = document.createElement("pre");
+    pre.className = "mono";
+    pre.textContent = code;
+    card.appendChild(head);
+    card.appendChild(pre);
+    container.appendChild(card);
+
+    if (autoApplyFiles && hasNativeBridge && filename) {
+      nativeSend(`WRITE:${filename}\n${code}`);
+      written++;
+    }
+    last = fenceRe.lastIndex;
+  }
+
+  if (last < rawText.length) {
+    const p = document.createElement("div");
+    p.className = "msg-text";
+    p.textContent = rawText.slice(last).trim();
+    if (p.textContent) container.appendChild(p);
+  }
+
+  if (meta) {
+    const m = document.createElement("div");
+    m.className = "msg-meta";
+    m.textContent = meta + (written > 0 ? ` · auto-saved ${written} file(s)` : "");
+    container.appendChild(m);
+  }
+}
 
 function appendMsg(role, text, meta = "") {
   const box = document.getElementById("chatMsgs");
@@ -2105,11 +2247,7 @@ async function sendChat() {
 
     const durMs = Math.max(1, Math.round(performance.now() - tStart));
     const tps = Number(((outTok / durMs) * 1000).toFixed(1));
-    thinking.textContent = reply;
-    const metaEl = document.createElement("div");
-    metaEl.className = "msg-meta";
-    metaEl.textContent = `${usedModel} · ${outTok} tok · ${tps} tok/s · ${durMs}ms`;
-    thinking.appendChild(metaEl);
+    renderRichAssistantContent(thinking, reply, `${usedModel} · ${outTok} tok · ${tps} tok/s · ${durMs}ms`);
 
     chatHistory.push({ role: "assistant", content: reply });
 

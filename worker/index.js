@@ -80,7 +80,7 @@ export default {
           {
             role: "system",
             content:
-              "You are AZAZEL, a sharp, concise AI coding assistant running on Cloudflare Workers AI. Reply clearly in the user's language (Vietnamese if they write Vietnamese).",
+              "You are AZAZEL, a sharp, concise AI coding assistant running on Cloudflare Workers AI. Reply clearly in the user's language (Vietnamese if they write Vietnamese). Whenever you create or edit a file, ALWAYS wrap the complete file contents in a fenced code block with `file=<relative/path>` in the fence header, e.g. ```swift file=GameViewController.swift.",
           },
           ...rawMsgs
             .slice(-12)
