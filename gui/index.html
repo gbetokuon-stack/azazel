@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AZAZEL — Hell-Goat Agent Suite</title>
+<style>
+  :root {
+    --bg: #070605;
+    --sidebar: #0c0a07;
+    --card: #120f0a;
+    --card-hi: #19140d;
+    --border: rgba(245, 204, 42, 0.16);
+    --border-hi: rgba(245, 204, 42, 0.42);
+    --primary: #f5cc2a;
+    --bright: #fff199;
+    --dim: #a88722;
+    --ember: #ff6b22;
+    --ok: #3ce08e;
+    --warn: #ffb020;
+    --bad: #ff4d4d;
+    --text: #f3efe6;
+    --muted: #8b8578;
+    --rgb-base: 245, 204, 42;
+    --rgb-hi: 255, 241, 153;
+    --rgb-lo: 96, 72, 16;
+    --rgb-ember: 255, 107, 34;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, .mono { font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace; }
+
+  .shell { display: flex; height: 100vh; width: 100vw; }
+
+  /* ── SIDEBAR ─────────────────────────────────────────────── */
+  .sidebar {
+    width: 248px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #0e0b07 0%, #090704 100%);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 14px;
+    gap: 14px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 6px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  #miniGoat {
+    width: 46px; height: 42px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, rgba(var(--rgb-base), 0.16), rgba(0,0,0,0.9));
+    border: 1px solid var(--border-hi);
+    flex-shrink: 0;
+  }
+  .brand-text h1 {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--bright);
+  }
+  .brand-text span {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.4px;
+  }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13.5px; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-align: left;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active {
+    color: #0b0904;
+    background: linear-gradient(90deg, var(--primary), #e6b81e);
+    font-weight: 700;
+    box-shadow: 0 4px 18px rgba(var(--rgb-base), 0.25);
+  }
+  .nav-item .ico { width: 18px; text-align: center; font-size: 14px; }
+  .nav-item .badge {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: rgba(var(--rgb-base), 0.16);
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .nav-item.active .badge {
+    background: rgba(0,0,0,0.22);
+    color: #000;
+  }
+
+  .side-active-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .side-active-box .lbl {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); display: inline-block; }
+  .dot-off { background: var(--muted); box-shadow: none; }
+
+  .side-theme {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--primary);
+    font-size: 12px; font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .side-theme:hover { background: rgba(var(--rgb-base), 0.1); border-color: var(--border-hi); }
+
+  /* ── MAIN AREA ───────────────────────────────────────────── */
+  .main {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column;
+    background:
+      radial-gradient(ellipse 55% 40% at 80% 0%, rgba(var(--rgb-base), 0.06), transparent 65%),
+      radial-gradient(ellipse 40% 35% at 18% 100%, rgba(var(--rgb-ember), 0.04), transparent 70%),
+      var(--bg);
+  }
+
+  .topbar {
+    height: 60px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(12, 10, 7, 0.75);
+    backdrop-filter: blur(12px);
+  }
+  .topbar-title h2 { font-size: 17px; font-weight: 700; color: var(--text); }
+  .topbar-title p { font-size: 12px; color: var(--muted); }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    transition: all 0.15s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--card-hi); border-color: var(--border-hi); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), #dfa914);
+    color: #0b0803; border: none; font-weight: 700;
+    box-shadow: 0 4px 16px rgba(var(--rgb-base), 0.25);
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-ember {
+    background: rgba(var(--rgb-ember), 0.14);
+    border-color: rgba(var(--rgb-ember), 0.45);
+    color: #ff9c66;
+  }
+  .btn-ember:hover { background: rgba(var(--rgb-ember), 0.24); }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
+  .btn-danger { color: #ff7a7a; border-color: rgba(255,77,77,0.28); }
+  .btn-danger:hover { background: rgba(255,77,77,0.12); border-color: rgba(255,77,77,0.55); }
+
+  .content {
+    flex: 1; min-height: 0;
+    overflow-y: auto;
+    padding: 22px 24px;
+  }
+  .view { display: none; animation: fadeIn 0.2s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── KPI & CARDS ─────────────────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 16px;
+  }
+  .kpi .k-lbl { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .kpi .k-val { font-size: 24px; font-weight: 800; color: var(--bright); margin-top: 6px; }
+  .kpi .k-sub { font-size: 12px; color: var(--dim); margin-top: 4px; }
+
+  .dash-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1.25fr;
+    gap: 16px;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .panel-head h3 { font-size: 14px; font-weight: 700; color: var(--bright); }
+
+  #heroGoat {
+    width: 100%; max-width: 380px;
+    aspect-ratio: 1.12 / 1;
+    display: block; margin: 0 auto;
+    filter: drop-shadow(0 0 22px rgba(var(--rgb-base), 0.25));
+  }
+
+  /* ── ROTATION CONTROL BAR ────────────────────────────────── */
+  .rotate-bar {
+    background: linear-gradient(90deg, rgba(var(--rgb-base), 0.08), rgba(var(--rgb-ember), 0.05));
+    border: 1px solid var(--border-hi);
+    border-radius: var(--radius);
+    padding: 15px 18px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
+    margin-bottom: 18px;
+  }
+  .toggle-wrap { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .switch {
+    width: 42px; height: 23px; border-radius: 99px;
+    background: #2b2720; border: 1px solid var(--border);
+    position: relative; transition: 0.2s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: #999; transition: 0.2s;
+  }
+  .switch.on { background: var(--primary); border-color: var(--primary); }
+  .switch.on::after { left: 21px; background: #000; }
+
+  .ctrl-group { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+  select, input[type="text"], input[type="password"], input[type="number"] {
+    background: #080705;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    outline: none;
+    font-family: inherit;
+  }
+  select:focus, input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(var(--rgb-base), 0.14); }
+
+  /* ── PROVIDER PILLS ──────────────────────────────────────── */
+  .pills { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .pill {
+    padding: 6px 13px; border-radius: 99px;
+    font-size: 12px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer; transition: 0.15s;
+  }
+  .pill:hover { color: var(--text); border-color: var(--border-hi); }
+  .pill.active { background: rgba(var(--rgb-base), 0.16); color: var(--bright); border-color: var(--primary); }
+
+  /* ── ACCOUNT CARDS ───────────────────────────────────────── */
+  .acc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .acc-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    transition: all 0.16s ease;
+    position: relative;
+  }
+  .acc-card:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+  .acc-card.is-active {
+    border-color: var(--primary);
+    box-shadow: 0 0 24px rgba(var(--rgb-base), 0.14);
+    background: linear-gradient(180deg, rgba(var(--rgb-base), 0.06), var(--card));
+  }
+  .acc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .acc-prov {
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
+    padding: 2px 8px; border-radius: 5px;
+    background: rgba(var(--rgb-base), 0.14); color: var(--primary);
+    display: inline-block; margin-bottom: 5px;
+  }
+  .acc-prov.claude { background: rgba(255,140,80,0.16); color: #ffad78; }
+  .acc-prov.codex { background: rgba(74,222,128,0.14); color: #7ef2a8; }
+  .acc-prov.gemini { background: rgba(96,165,250,0.16); color: #93c5fd; }
+  .acc-name { font-size: 14.5px; font-weight: 700; color: var(--text); }
+  .acc-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .status-tag {
+    font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .st-active { background: rgba(60,224,142,0.16); color: var(--ok); border: 1px solid rgba(60,224,142,0.35); }
+  .st-ready { background: rgba(var(--rgb-base), 0.12); color: var(--bright); border: 1px solid var(--border); }
+  .st-exhausted { background: rgba(255,77,77,0.16); color: var(--bad); border: 1px solid rgba(255,77,77,0.35); }
+
+  .quota-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .bar-track { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+
+  .acc-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+  /* ── LIST ROWS ───────────────────────────────────────────── */
+  .list-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--card);
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .list-row:hover { border-color: var(--border-hi); }
+
+  /* ── CONSOLE ─────────────────────────────────────────────── */
+  .console-box {
+    background: #060503;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    height: 460px;
+    overflow-y: auto;
+    font-size: 12.5px; line-height: 1.6;
+  }
+  .console-input-row {
+    display: flex; gap: 10px; margin-top: 10px;
+  }
+  .console-input-row input { flex: 1; }
+
+  /* ── MODAL ───────────────────────────────────────────────── */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.72);
+    backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 460px; max-width: 92vw;
+    background: #110e09;
+    border: 1px solid var(--border-hi);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal h3 { font-size: 17px; color: var(--bright); }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+
+  /* ── TOAST ───────────────────────────────────────────────── */
+  #toast {
+    position: fixed; bottom: 20px; right: 24px;
+    background: #1a1409; border: 1px solid var(--primary);
+    color: var(--bright); padding: 11px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    opacity: 0; transform: translateY(10px);
+    pointer-events: none; transition: all 0.22s ease;
+    z-index: 300;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── AGY POWERTOOL PLUGIN ────────────────────────────────── */
+  .pt-header {
+    background: linear-gradient(90deg, rgba(var(--rgb-base), 0.10), rgba(var(--rgb-ember), 0.06), rgba(0,0,0,0.4));
+    border: 1px solid var(--border-hi);
+    border-radius: var(--radius);
+    padding: 15px 18px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+    margin-bottom: 16px;
+  }
+  .pt-badge {
+    padding: 3px 9px; border-radius: 99px;
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px;
+    background: rgba(var(--rgb-ember), 0.18); color: #ffad75;
+    border: 1px solid rgba(var(--rgb-ember), 0.45);
+  }
+  .pt-hud {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .pt-gauge-box {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  }
+  #ctxGauge { width: 220px; height: 170px; display: block; }
+  .pt-spark-head {
+    display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 10px;
+  }
+  .pt-big-num {
+    font-size: 38px; font-weight: 900; color: var(--bright); line-height: 1;
+    letter-spacing: -1px;
+    text-shadow: 0 0 20px rgba(var(--rgb-base), 0.35);
+  }
+  .pt-mini-stats { display: flex; gap: 18px; font-size: 12px; color: var(--muted); }
+  .pt-mini-stats strong { display: block; color: var(--text); font-size: 14px; margin-top: 2px; }
+  #tpsChart {
+    width: 100%; height: 145px; display: block;
+    background: #080705; border: 1px solid var(--border); border-radius: 9px;
+  }
+  .stack-bar {
+    height: 14px; border-radius: 99px; overflow: hidden;
+    display: flex; background: rgba(255,255,255,0.06);
+    margin: 10px 0 12px;
+  }
+  .stack-seg { height: 100%; transition: width 0.25s ease; }
+  .legend-grid {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+  }
+  .leg-item {
+    background: #0a0806; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+    font-size: 11.5px;
+  }
+  .leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .pt-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .pt-table th {
+    text-align: left; color: var(--muted); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+  }
+  .pt-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .dash-pt-strip {
+    background: linear-gradient(90deg, rgba(var(--rgb-base), 0.08), rgba(var(--rgb-ember), 0.04));
+    border: 1px solid var(--border-hi);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 18px;
+  }
+
+  ::-webkit-scrollbar { width: 7px; }
+  ::-webkit-scrollbar-thumb { background: rgba(var(--rgb-base), 0.28); border-radius: 99px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <canvas id="miniGoat"></canvas>
+      <div class="brand-text">
+        <h1>AZAZEL</h1>
+        <span>Agent Pool IDE v2.0</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard"><span class="ico">◆</span> Dashboard</button>
+      <button class="nav-item" data-view="accounts"><span class="ico">↻</span> Accounts <span class="badge" id="navAccBadge">0</span></button>
+      <button class="nav-item" data-view="powertool"><span class="ico">✦</span> AGY Powertool <span class="badge mono" id="navTpsBadge">0 t/s</span></button>
+      <button class="nav-item" data-view="worktrees"><span class="ico">⌥</span> Worktrees <span class="badge" id="navWtBadge">0</span></button>
+      <button class="nav-item" data-view="agents"><span class="ico">⚡</span> Agents &amp; IPC</button>
+      <button class="nav-item" data-view="skills"><span class="ico">❖</span> Skills</button>
+      <button class="nav-item" data-view="config"><span class="ico">⚙</span> Config &amp; API</button>
+      <button class="nav-item" data-view="console"><span class="ico">&gt;_</span> Console</button>
+    </nav>
+
+    <div class="side-active-box">
+      <div class="lbl">
+        <span>Active Account</span>
+        <span><span class="dot-live" id="sideDot"></span> <span id="sideAutoTxt">AUTO</span></span>
+      </div>
+      <strong id="sideAccName" style="color:var(--bright);font-size:12.5px">None</strong>
+      <div id="sideAccMeta" style="color:var(--muted);font-size:11px">Add or select an account</div>
+      <button class="btn btn-sm" style="margin-top:4px;justify-content:center" id="sideRotateBtn">↻ Rotate Now</button>
+    </div>
+
+    <button class="side-theme" id="themeBtn">Theme: Hermes Gold</button>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h2 id="topTitle">Dashboard</h2>
+        <p id="topSub">Multi-account AI workspace with automatic token rotation</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ember" id="simExhaustBtn" title="Simulate active account running out of tokens">⚡ Simulate Exhaust</button>
+        <button class="btn" id="topRotateBtn">↻ Rotate Now</button>
+        <button class="btn btn-primary" id="openAddBtn">+ Add Account</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-lbl">Active Account</div><div class="k-val" id="kpiActive" style="font-size:17px">—</div><div class="k-sub" id="kpiActiveSub">ready</div></div>
+          <div class="kpi"><div class="k-lbl">Account Pool</div><div class="k-val" id="kpiPool">0</div><div class="k-sub" id="kpiReady">0 healthy / 0 exhausted</div></div>
+          <div class="kpi"><div class="k-lbl">Auto-Rotation</div><div class="k-val" id="kpiAuto" style="color:var(--ok)">ON</div><div class="k-sub" id="kpiStrat">Round-Robin · ≥95%</div></div>
+          <div class="kpi"><div class="k-lbl">System Agents</div><div class="k-val" id="kpiAgents">0</div><div class="k-sub" id="kpiHost">local host</div></div>
+        </div>
+
+        <div class="dash-pt-strip">
+          <span class="pt-badge">AGY POWERTOOL</span>
+          <div style="flex:1;min-width:160px">
+            <div class="quota-meta" style="margin-bottom:4px"><span style="color:var(--muted);font-size:11.5px">Live Context Window</span><span class="mono" style="font-size:11.5px;color:var(--bright)" id="dashCtxTxt">0 / 1,000k (0%)</span></div>
+            <div class="bar-track" style="height:6px"><div class="bar-fill" id="dashCtxBar" style="width:0%;background:linear-gradient(90deg,var(--primary),var(--ember))"></div></div>
+          </div>
+          <div class="mono" style="min-width:96px;text-align:right">
+            <strong style="color:var(--bright);font-size:16px" id="dashTpsTxt">0.0</strong>
+            <span style="color:var(--muted);font-size:11px"> tok/s</span>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="switchView('powertool')">Open HUD →</button>
+        </div>
+
+        <div class="dash-grid">
+          <div class="panel" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+            <canvas id="heroGoat"></canvas>
+            <div style="text-align:center">
+              <div style="color:var(--bright);font-weight:700;font-size:14px">AZAZEL Hell-Goat Core</div>
+              <div class="mono" style="color:var(--muted);font-size:11.5px;margin-top:3px" id="dashCwd">.</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Rotation Pool Snapshot</h3>
+              <button class="btn btn-sm" onclick="switchView('accounts')">Manage Accounts →</button>
+            </div>
+            <div id="dashPoolList"></div>
+            <div class="panel-head" style="margin-top:16px">
+              <h3>Recent Rotation Events</h3>
+            </div>
+            <div id="dashEvents" class="mono" style="font-size:12px;color:var(--muted);line-height:1.7"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACCOUNTS & AUTO-ROTATION -->
+      <section class="view" id="view-accounts">
+        <div class="rotate-bar">
+          <label class="toggle-wrap" id="autoToggle">
+            <span class="switch on" id="autoSwitch"></span>
+            <span>Auto-Rotate when tokens run out</span>
+          </label>
+          <div class="ctrl-group">
+            <span>Strategy:</span>
+            <select id="strategySel">
+              <option value="round-robin">Round-Robin</option>
+              <option value="highest-quota">Highest Quota Remaining</option>
+              <option value="lru">Least Recently Used</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <span>Rotate at:</span>
+            <select id="thresholdSel">
+              <option value="80">80% used</option>
+              <option value="90">90% used</option>
+              <option value="95" selected>95% used</option>
+              <option value="100">100% exhausted</option>
+            </select>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <button class="btn btn-sm" id="resetAllBtn">↺ Reset Quotas</button>
+            <button class="btn btn-sm btn-primary" onclick="openAddModal()">+ Login / Add Account</button>
+          </div>
+        </div>
+
+        <div class="pills" id="provPills">
+          <button class="pill active" data-p="all">All Providers</button>
+          <button class="pill" data-p="claude">Claude</button>
+          <button class="pill" data-p="codex">Codex</button>
+          <button class="pill" data-p="gemini">Gemini</button>
+          <button class="pill" data-p="api">Custom API</button>
+        </div>
+
+        <div class="acc-grid" id="accGrid"></div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Active Environment Export (<code style="color:var(--primary)">~/.config/azazel/active.env</code>)</h3>
+            <span style="font-size:11.5px;color:var(--muted)">Source this file in any shell to follow auto-rotation automatically</span>
+          </div>
+          <pre class="mono" id="activeEnvPreview" style="font-size:12px;color:var(--dim);background:#070604;padding:12px;border-radius:8px;border:1px solid var(--border);overflow-x:auto"></pre>
+        </div>
+      </section>
+
+      <!-- AGY POWERTOOL PLUGIN -->
+      <section class="view" id="view-powertool">
+        <div class="pt-header">
+          <span class="pt-badge">PLUGIN · ENABLED</span>
+          <strong style="font-size:15px;color:var(--bright)">AGY Powertool Telemetry</strong>
+          <div class="ctrl-group">
+            <span>Model:</span>
+            <select id="ptModelSel">
+              <option value="1000000" data-name="Claude Sonnet 4.6" data-tps="82">Claude Sonnet 4.6 · 1M ctx</option>
+              <option value="1000000" data-name="Claude Opus 4.6" data-tps="54">Claude Opus 4.6 · 1M ctx</option>
+              <option value="2000000" data-name="Gemini 2.5 Pro" data-tps="118">Gemini 2.5 Pro · 2M ctx</option>
+              <option value="400000" data-name="GPT-5 Codex" data-tps="96">GPT-5 Codex · 400K ctx</option>
+            </select>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <button class="btn btn-sm btn-primary" id="ptStreamBtn">⏸ Pause Stream</button>
+            <button class="btn btn-sm" id="ptBurstBtn">⚡ Burst Turn</button>
+            <button class="btn btn-sm" id="ptResetBtn">↺ Reset Context</button>
+          </div>
+        </div>
+
+        <div class="pt-hud">
+          <div class="panel pt-gauge-box">
+            <canvas id="ctxGauge"></canvas>
+            <div style="text-align:center">
+              <div class="mono" style="font-size:12.5px;color:var(--bright)" id="ptCtxLabel">0 / 1,000,000 tok</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:2px" id="ptModelLabel">Claude Sonnet 4.6 · Healthy</div>
+            </div>
+          </div>
+
+          <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between">
+            <div class="pt-spark-head">
+              <div>
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.7px;color:var(--muted);margin-bottom:4px">Live Generation Speed</div>
+                <div><span class="pt-big-num mono" id="ptTpsNow">0.0</span> <span style="color:var(--dim);font-weight:700;font-size:14px">tok/s</span></div>
+              </div>
+              <div class="pt-mini-stats mono">
+                <div>Peak<strong id="ptPeak">0.0</strong></div>
+                <div>Avg<strong id="ptAvg">0.0</strong></div>
+                <div>TTFT<strong id="ptTtft">210ms</strong></div>
+                <div>Output<strong id="ptOutTot">0</strong></div>
+                <div>Auto-Rot<strong id="ptRotStat" style="color:var(--ok)">ON</strong></div>
+              </div>
+            </div>
+            <canvas id="tpsChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <h3>Context Window Breakdown</h3>
+            <span class="mono" style="font-size:11.5px;color:var(--dim)" id="ptFreeTxt">Free headroom: 100.0%</span>
+          </div>
+          <div class="stack-bar">
+            <div class="stack-seg" id="segSys" style="background:#f5cc2a;width:0%"></div>
+            <div class="stack-seg" id="segCode" style="background:#ff8c32;width:0%"></div>
+            <div class="stack-seg" id="segTools" style="background:#3ce08e;width:0%"></div>
+            <div class="stack-seg" id="segChat" style="background:#60a5fa;width:0%"></div>
+            <div class="stack-seg" id="segThink" style="background:#c084fc;width:0%"></div>
+          </div>
+          <div class="legend-grid mono" id="ptLegend"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Per-Turn Telemetry Log</h3>
+            <span style="font-size:11.5px;color:var(--muted)">Hand-coded AGY Powertool plugin · real-time canvas stream</span>
+          </div>
+          <table class="pt-table mono">
+            <thead>
+              <tr><th>Turn</th><th>Source</th><th>Prompt</th><th>Output</th><th>Speed (tok/s)</th><th>TTFT</th><th>Context %</th></tr>
+            </thead>
+            <tbody id="ptTurnsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- WORKTREES -->
+      <section class="view" id="view-worktrees">
+        <div class="panel">
+          <div class="panel-head"><h3>Live Git Worktrees</h3></div>
+          <div id="wtList"></div>
+        </div>
+      </section>
+
+      <!-- AGENTS & IPC -->
+      <section class="view" id="view-agents">
+        <div class="dash-grid">
+          <div class="panel">
+            <div class="panel-head"><h3>Detected CLI Agents &amp; Runtimes</h3></div>
+            <div id="agentList"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>IPC Domains (1,171 channels)</h3>
+              <input type="text" id="ipcSearch" placeholder="Filter domains..." style="width:190px" />
+            </div>
+            <div id="ipcList" style="max-height:520px;overflow-y:auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SKILLS -->
+      <section class="view" id="view-skills">
+        <div class="panel">
+          <div class="panel-head"><h3>CLI &amp; Skill Modules (45 groups)</h3></div>
+          <div id="skillList"></div>
+        </div>
+      </section>
+
+      <!-- CONFIG & EXTERNAL API -->
+      <section class="view" id="view-config">
+        <div class="pt-header">
+          <span class="pt-badge">TOKEN SAVER</span>
+          <strong style="font-size:15px;color:var(--bright)">Presets &amp; External API Config</strong>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:12px">
+            <span class="mono" style="font-size:12.5px;color:var(--ok)">Est. Savings: <strong id="cfgSavingsTxt">62%</strong></span>
+            <button class="btn btn-sm btn-primary" id="cfgExportBtn">↓ Save to active.env</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <h3>1-Click Token-Saving Presets</h3>
+            <span style="font-size:11.5px;color:var(--muted)">Click any preset to auto-apply optimal config for that agent</span>
+          </div>
+          <div class="acc-grid" id="presetGrid" style="margin-bottom:0"></div>
+        </div>
+
+        <div class="dash-grid" style="margin-bottom:16px">
+          <div class="panel">
+            <div class="panel-head"><h3>Token Optimization Rules</h3></div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <label class="toggle-wrap" id="optCacheRow"><span class="switch on" id="swCache"></span><span>Enable Prompt Caching (saves ~35% input tokens)</span></label>
+              <label class="toggle-wrap" id="optDiffRow"><span class="switch on" id="swDiff"></span><span>Diff-Only Code Output (no full-file rewrites)</span></label>
+              <label class="toggle-wrap" id="optCompactRow"><span class="switch on" id="swCompact"></span><span>Auto-Compact History on Context Threshold</span></label>
+              <div class="ctrl-group" style="justify-content:space-between">
+                <span>Auto-Compact At:</span>
+                <select id="optCompactAt">
+                  <option value="60">60% context</option>
+                  <option value="70" selected>70% context</option>
+                  <option value="80">80% context</option>
+                </select>
+              </div>
+              <div class="ctrl-group" style="justify-content:space-between">
+                <span>Thinking Budget Cap:</span>
+                <select id="optThink">
+                  <option value="0">0 tok (fastest)</option>
+                  <option value="2048" selected>2,048 tok (saver)</option>
+                  <option value="4096">4,096 tok (balanced)</option>
+                  <option value="8192">8,192 tok (deep)</option>
+                  <option value="16384">16,384 tok (max)</option>
+                </select>
+              </div>
+              <div class="ctrl-group" style="justify-content:space-between">
+                <span>Max Context Cap:</span>
+                <select id="optMaxCtx">
+                  <option value="64000">64K tokens</option>
+                  <option value="120000" selected>120K tokens (recommended)</option>
+                  <option value="200000">200K tokens</option>
+                  <option value="400000">400K tokens</option>
+                  <option value="1000000">1M tokens</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Add External API / Agent Endpoint</h3></div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div class="field"><label>Name</label><input type="text" id="epName" placeholder="e.g. DeepSeek R1 / OpenRouter" /></div>
+                <div class="field"><label>Protocol</label>
+                  <select id="epProto">
+                    <option value="openai">OpenAI-Compatible</option>
+                    <option value="anthropic">Anthropic-Compatible</option>
+                    <option value="gemini">Google Gemini API</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>Base URL</label><input type="text" id="epUrl" placeholder="https://openrouter.ai/api/v1" /></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div class="field"><label>Model ID</label><input type="text" id="epModel" placeholder="deepseek/deepseek-chat-v3" /></div>
+                <div class="field"><label>API Key</label><input type="password" id="epKey" placeholder="sk-..." /></div>
+              </div>
+              <button class="btn btn-primary" id="epAddBtn" style="justify-content:center;margin-top:4px">+ Save External Endpoint</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Saved External APIs</h3></div>
+          <div id="epList"></div>
+        </div>
+      </section>
+
+      <!-- CONSOLE -->
+      <section class="view" id="view-console">
+        <div class="console-box mono" id="consoleLog"></div>
+        <div class="console-input-row">
+          <input type="text" class="mono" id="cmdInput" placeholder="Try /login, /rotate, /accounts, /status, /theme, /ipc git, /help ..." />
+          <button class="btn btn-primary" id="cmdRunBtn">Run</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ACCOUNT MODAL -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <h3>+ Add / Login Account</h3>
+    <div class="field">
+      <label>Provider</label>
+      <select id="mProvider">
+        <option value="claude">Anthropic Claude (OAuth / API)</option>
+        <option value="codex">OpenAI Codex (OAuth / API)</option>
+        <option value="gemini">Google Gemini (OAuth / API)</option>
+        <option value="api">Custom OpenAI-Compatible API</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Account Label / Email</label>
+      <input type="text" id="mLabel" placeholder="e.g. work@company.com or personal-2" />
+    </div>
+    <div class="field">
+      <label>Auth Mode</label>
+      <select id="mAuthMode">
+        <option value="oauth">Isolated OAuth CLI Login (opens terminal)</option>
+        <option value="apikey">API Key (saved locally in chmod 600 JSON)</option>
+      </select>
+    </div>
+    <div class="field" id="mKeyField" style="display:none">
+      <label>API Key</label>
+      <input type="password" id="mKey" placeholder="sk-..." />
+    </div>
+    <div class="field">
+      <label>Token Quota Limit</label>
+      <input type="number" id="mLimit" value="500000" min="10000" step="50000" />
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="mCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="mSaveBtn">Save &amp; Add to Pool</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const SYSTEM_DATA = /*__AZAZEL_DATA__*/ { cwd: ".", host: "linux", configDir: "~/.config/azazel", savedState: null, agents: [], worktrees: [] };
+
+const IPC_DOMAINS = [
+  ["browser",80,"navigate, click, screenshot, cdp, cookies"],
+  ["github",60,"pr_list, pr_diff, issues, checks, reviews"],
+  ["git",51,"status, diff, commit, branch, rebase, stash"],
+  ["plugins",47,"load, transpile, permissions, hooks, state"],
+  ["fs",45,"read, write, watch, tree, search, stat"],
+  ["runtimeEnv",43,"ssh, docker, wsl, remote_store, env_vars"],
+  ["pty",42,"spawn, resize, write, signal, scrollback"],
+  ["ui",38,"layout, tabs, split, theme, notifications"],
+  ["core",37,"identity, startup, keyboard, compile_cache"],
+  ["worktrees",30,"create, list, stat, catalog, remove, sync"],
+  ["gitlab",28,"mr_list, pipelines, issues, comments"],
+  ["jira",28,"search, create_issue, transition, sprints"],
+  ["skills",25,"install, catalog, invoke, validate"],
+  ["ssh",25,"connect, targets, tunnel, sftp, trust"],
+  ["linear",24,"issues, teams, cycles, projects, labels"],
+  ["rateLimits",21,"claude, codex, quotas, reset_windows"],
+  ["repos",20,"open, clone, index, metadata, remotes"],
+  ["speech",17,"transcribe_cpp, vulkan, stt_worker"],
+  ["vault",13,"list_sessions, search, handoff, resume"],
+  ["agentState",13,"snapshot, verdicts, reconcile, interrupt"],
+  ["mobile",13,"pair, mirror_pty, encrypt_nacl, push"],
+  ["codexAccts",11,"copies, disk_usage, project_trust"],
+  ["claudeAccts",9,"switch, fork_session, profile_setup"]
+];
+
+const SKILL_GROUPS = [
+  ["agents","agent-launch, agent-hooks, agent-models, agent-send-wait, chat"],
+  ["orchestration","teams, tmux-shim, claude-teams, recovery, caller-identity"],
+  ["automations","bot-create, event-triggers, watch-pr, workflow-run, cron"],
+  ["bots","composio, connectors, reply-card, google-setup, work-items"],
+  ["browser","capture, extension-host, cookies, guest-preload, offscreen"],
+  ["chat-apps","slack, telegram, lark, imessage-worker, webhooks"],
+  ["workspaces","projects, worktrees, workspace-ports, tab-reference, profiles"],
+  ["mcp","agent-files, connect-bridge, tool-token, direct-mcp"],
+  ["session-vault","history, scanner-service, sqlite-reader, journal-sql"],
+  ["trackers","github, gitlab, jira, linear, specs"],
+  ["runtime","daemon, relay, ssh2, wsl-hosts, ephemeral-vm"],
+  ["media-speech","screenshots, stt-worker, transcribe-cpp, pdf-preview"],
+  ["dev-tools","files, emulator, sidecar, diagnostics, server"]
+];
+
+const THEMES = [
+  { name: "Hermes Gold", primary: "#f5cc2a", bright: "#fff199", dim: "#a88722", ember: "#ff6b22", base: [245,204,42], hi: [255,241,153], lo: [96,72,16], emb: [255,107,34] },
+  { name: "Hellfire Crimson", primary: "#ef4e35", bright: "#ffc875", dim: "#9e3324", ember: "#ffdd44", base: [239,78,53], hi: [255,200,117], lo: [88,20,14], emb: [255,221,68] },
+  { name: "Cyber Jade", primary: "#38e8a8", bright: "#b8ffe4", dim: "#269e72", ember: "#66f2ff", base: [56,232,168], hi: [184,255,228], lo: [18,76,54], emb: [102,242,255] },
+  { name: "Solar Amber", primary: "#ffb21c", bright: "#ffecaa", dim: "#a87018", ember: "#ff4e1c", base: [255,178,28], hi: [255,236,170], lo: [96,60,12], emb: [255,78,28] }
+];
+
+/* ── STATE & NATIVE PERSISTENCE ──────────────────────────── */
+const DEFAULT_STATE = {
+  autoRotate: true,
+  strategy: "round-robin",
+  threshold: 95,
+  activeId: "claude-main",
+  events: ["[init] Multi-account rotation pool initialized."],
+  accounts: [
+    { id: "claude-main", provider: "claude", label: "claude-primary@local", auth: "oauth", apiKey: "", used: 142000, limit: 500000, lastUsed: 1, resetsIn: "4h 12m" },
+    { id: "claude-backup", provider: "claude", label: "claude-backup@local", auth: "oauth", apiKey: "", used: 38000, limit: 500000, lastUsed: 2, resetsIn: "5h 00m" },
+    { id: "codex-work", provider: "codex", label: "codex-pool-1@local", auth: "oauth", apiKey: "", used: 85000, limit: 300000, lastUsed: 3, resetsIn: "2h 40m" },
+    { id: "gemini-fast", provider: "gemini", label: "gemini-pool-1@local", auth: "oauth", apiKey: "", used: 12000, limit: 1000000, lastUsed: 4, resetsIn: "23h 15m" }
+  ]
+};
+
+let state = SYSTEM_DATA.savedState && Array.isArray(SYSTEM_DATA.savedState.accounts)
+  ? SYSTEM_DATA.savedState
+  : JSON.parse(JSON.stringify(DEFAULT_STATE));
+if (!state.events) state.events = [];
+
+function nativeSend(msg) {
+  try {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.azazel) {
+      window.webkit.messageHandlers.azazel.postMessage(msg);
+    }
+  } catch (e) {}
+}
+
+function maskKey(k) {
+  if (!k) return "Isolated OAuth profile";
+  if (k.length < 10) return "••••••••";
+  return `${k.slice(0, 6)}••••${k.slice(-4)}`;
+}
+
+function activeEnvText() {
+  const a = state.accounts.find(x => x.id === state.activeId) || state.accounts[0];
+  if (!a) return "# No active account";
+  const pdir = `${SYSTEM_DATA.configDir}/profiles/${a.id}`;
+  const lines = [
+    `# AZAZEL Auto-Rotated Active Profile (${new Date().toISOString()})`,
+    `export AZAZEL_ACTIVE_ID="${a.id}"`,
+    `export AZAZEL_PROVIDER="${a.provider}"`,
+    `export AZAZEL_ACCOUNT="${a.label}"`
+  ];
+  if (a.provider === "claude") {
+    lines.push(`export CLAUDE_CONFIG_DIR="${pdir}"`);
+    if (a.apiKey) lines.push(`export ANTHROPIC_API_KEY="${a.apiKey}"`);
+  } else if (a.provider === "codex") {
+    lines.push(`export CODEX_HOME="${pdir}"`);
+    if (a.apiKey) lines.push(`export OPENAI_API_KEY="${a.apiKey}"`);
+  } else if (a.provider === "gemini") {
+    if (a.apiKey) lines.push(`export GEMINI_API_KEY="${a.apiKey}"`);
+    lines.push(`export AZAZEL_GEMINI_HOME="${pdir}"`);
+  } else if (a.apiKey) {
+    lines.push(`export OPENAI_API_KEY="${a.apiKey}"`);
+  }
+  if (state.tokenConfig) {
+    const tc = state.tokenConfig;
+    lines.push(`export AZAZEL_PRESET="${tc.preset}"`);
+    lines.push(`export AZAZEL_PROMPT_CACHE="${tc.promptCache ? 1 : 0}"`);
+    lines.push(`export AZAZEL_DIFF_ONLY="${tc.diffOnly ? 1 : 0}"`);
+    lines.push(`export AZAZEL_AUTO_COMPACT="${tc.autoCompact ? 1 : 0}"`);
+    lines.push(`export AZAZEL_COMPACT_AT="${tc.compactAt}"`);
+    lines.push(`export AZAZEL_THINKING_BUDGET="${tc.thinkingBudget}"`);
+    lines.push(`export AZAZEL_MAX_CONTEXT="${tc.maxContext}"`);
+  }
+  const activeEp = (state.endpoints || []).find(e => e.id === state.activeEndpointId);
+  if (activeEp) {
+    lines.push(`export AZAZEL_EXT_NAME="${activeEp.name}"`);
+    lines.push(`export AZAZEL_EXT_MODEL="${activeEp.model}"`);
+    if (activeEp.proto === "anthropic") {
+      lines.push(`export ANTHROPIC_BASE_URL="${activeEp.url}"`);
+      if (activeEp.apiKey) lines.push(`export ANTHROPIC_API_KEY="${activeEp.apiKey}"`);
+    } else if (activeEp.proto === "gemini") {
+      if (activeEp.apiKey) lines.push(`export GEMINI_API_KEY="${activeEp.apiKey}"`);
+    } else {
+      lines.push(`export OPENAI_BASE_URL="${activeEp.url}"`);
+      if (activeEp.apiKey) lines.push(`export OPENAI_API_KEY="${activeEp.apiKey}"`);
+    }
+  }
+  return lines.join("\n") + "\n";
+}
+
+function persist() {
+  nativeSend("SAVE:" + JSON.stringify(state, null, 2));
+  nativeSend("ENV:" + activeEnvText());
+  document.getElementById("activeEnvPreview").textContent = activeEnvText().replace(/(KEY=")(.{0,6}).*?(.{0,4})(")/g, "$1$2••••$3$4");
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function logEvent(msg) {
+  const ts = new Date().toTimeString().slice(0, 8);
+  const line = `[${ts}] ${msg}`;
+  state.events.unshift(line);
+  if (state.events.length > 40) state.events.pop();
+  const c = document.getElementById("consoleLog");
+  if (c) {
+    const d = document.createElement("div");
+    d.textContent = line;
+    if (msg.includes("rotate") || msg.includes("ROTATED")) d.style.color = "var(--primary)";
+    else if (msg.includes("exhausted")) d.style.color = "var(--ember)";
+    c.appendChild(d);
+    c.scrollTop = c.scrollHeight;
+  }
+}
+
+/* ── AUTO-ROTATION ENGINE ────────────────────────────────── */
+function usagePct(a) { return a.limit > 0 ? Math.min(100, Math.round((a.used / a.limit) * 100)) : 100; }
+
+function pickNextAccount(excludeId) {
+  const candidates = state.accounts.filter(a => a.id !== excludeId && usagePct(a) < state.threshold);
+  if (candidates.length === 0) return null;
+  if (state.strategy === "highest-quota") {
+    return candidates.sort((a, b) => (b.limit - b.used) - (a.limit - a.used))[0];
+  }
+  if (state.strategy === "lru") {
+    return candidates.sort((a, b) => (a.lastUsed || 0) - (b.lastUsed || 0))[0];
+  }
+  // round-robin
+  const idx = state.accounts.findIndex(a => a.id === excludeId);
+  for (let i = 1; i <= state.accounts.length; i++) {
+    const cand = state.accounts[(idx + i) % state.accounts.length];
+    if (cand.id !== excludeId && usagePct(cand) < state.threshold) return cand;
+  }
+  return candidates[0];
+}
+
+function rotateNow(reason = "manual") {
+  const cur = state.accounts.find(a => a.id === state.activeId);
+  const next = pickNextAccount(state.activeId);
+  if (!next) {
+    logEvent(`[warn] All accounts reached threshold (${state.threshold}%). Reset quotas or add an account.`);
+    toast("No healthy account left in pool!");
+    return false;
+  }
+  state.activeId = next.id;
+  next.lastUsed = Date.now();
+  logEvent(`[rotate] (${reason}) ${cur ? cur.label : 'none'} → ${next.label} (${usagePct(next)}% used)`);
+  toast(`↻ Rotated to ${next.label}`);
+  persist();
+  renderAll();
+  return true;
+}
+
+function simulateExhaust() {
+  const cur = state.accounts.find(a => a.id === state.activeId);
+  if (!cur) return;
+  cur.used = cur.limit;
+  logEvent(`[quota] ${cur.label} exhausted (100% tokens used)`);
+  if (state.autoRotate) {
+    rotateNow("auto: token exhausted");
+  } else {
+    toast("Active account exhausted (Auto-Rotate is OFF)");
+    persist();
+    renderAll();
+  }
+}
+
+/* ── RENDERING ───────────────────────────────────────────── */
+let provFilter = "all";
+
+function renderAll() {
+  const active = state.accounts.find(a => a.id === state.activeId) || state.accounts[0];
+  const readyCount = state.accounts.filter(a => usagePct(a) < state.threshold).length;
+  const exCount = state.accounts.length - readyCount;
+
+  // Sidebar
+  document.getElementById("navAccBadge").textContent = state.accounts.length;
+  document.getElementById("navWtBadge").textContent = SYSTEM_DATA.worktrees.length;
+  document.getElementById("sideAccName").textContent = active ? active.label : "None";
+  document.getElementById("sideAccMeta").textContent = active ? `${active.provider.toUpperCase()} · ${usagePct(active)}% used` : "Add an account";
+  document.getElementById("sideDot").className = "dot-live" + (state.autoRotate ? "" : " dot-off");
+  document.getElementById("sideAutoTxt").textContent = state.autoRotate ? "AUTO ON" : "MANUAL";
+
+  // KPIs
+  document.getElementById("kpiActive").textContent = active ? active.label : "None";
+  document.getElementById("kpiActiveSub").textContent = active ? `${active.provider.toUpperCase()} · ${usagePct(active)}% used` : "add account";
+  document.getElementById("kpiPool").textContent = state.accounts.length;
+  document.getElementById("kpiReady").textContent = `${readyCount} healthy / ${exCount} exhausted`;
+  document.getElementById("kpiAuto").textContent = state.autoRotate ? "ON" : "OFF";
+  document.getElementById("kpiAuto").style.color = state.autoRotate ? "var(--ok)" : "var(--muted)";
+  document.getElementById("kpiStrat").textContent = `${state.strategy} · ≥${state.threshold}%`;
+  const instA = SYSTEM_DATA.agents.filter(a => a.installed).length;
+  document.getElementById("kpiAgents").textContent = `${instA}/${SYSTEM_DATA.agents.length}`;
+  document.getElementById("kpiHost").textContent = SYSTEM_DATA.host;
+  document.getElementById("dashCwd").textContent = SYSTEM_DATA.cwd;
+
+  // Controls
+  document.getElementById("autoSwitch").className = "switch" + (state.autoRotate ? " on" : "");
+  document.getElementById("strategySel").value = state.strategy;
+  document.getElementById("thresholdSel").value = String(state.threshold);
+
+  // Dashboard pool snapshot
+  const dPool = document.getElementById("dashPoolList");
+  dPool.innerHTML = state.accounts.slice(0, 5).map(a => {
+    const p = usagePct(a);
+    const col = p >= state.threshold ? "var(--bad)" : p >= 75 ? "var(--warn)" : "var(--primary)";
+    const isAct = a.id === state.activeId;
+    return `<div style="margin-bottom:10px">
+      <div class="quota-meta"><span><strong style="color:${isAct ? 'var(--bright)' : 'var(--text)'}">${isAct ? '● ' : ''}${a.label}</strong> <span style="color:var(--muted);font-size:11px">(${a.provider})</span></span><span class="mono" style="color:${col}">${p}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${col}"></div></div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("dashEvents").innerHTML = state.events.slice(0, 5).map(e => `<div>${e}</div>`).join("");
+
+  // Account cards grid
+  const grid = document.getElementById("accGrid");
+  const filtered = state.accounts.filter(a => provFilter === "all" || a.provider === provFilter);
+  grid.innerHTML = filtered.map(a => {
+    const p = usagePct(a);
+    const isAct = a.id === state.activeId;
+    const isEx = p >= state.threshold;
+    const barCol = isEx ? "var(--bad)" : p >= 75 ? "var(--warn)" : "var(--primary)";
+    const stClass = isEx ? "st-exhausted" : isAct ? "st-active" : "st-ready";
+    const stTxt = isEx ? "EXHAUSTED" : isAct ? "ACTIVE" : "READY";
+    return `<div class="acc-card ${isAct ? 'is-active' : ''}">
+      <div class="acc-top">
+        <div>
+          <span class="acc-prov ${a.provider}">${a.provider}</span>
+          <div class="acc-name">${a.label}</div>
+          <div class="acc-sub mono">${maskKey(a.apiKey)} · resets ${a.resetsIn || "—"}</div>
+        </div>
+        <span class="status-tag ${stClass}">${stTxt}</span>
+      </div>
+      <div>
+        <div class="quota-meta"><span style="color:var(--muted)">Token Quota</span><span class="mono">${(a.used/1000).toFixed(0)}k / ${(a.limit/1000).toFixed(0)}k (${p}%)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${barCol}"></div></div>
+      </div>
+      <div class="acc-actions">
+        ${isAct ? '' : `<button class="btn btn-sm btn-primary" onclick="setActive('${a.id}')">Set Active</button>`}
+        <button class="btn btn-sm" onclick="cliLogin('${a.provider}','${a.id}')">CLI Login</button>
+        <button class="btn btn-sm" onclick="resetOne('${a.id}')">Reset</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteAcc('${a.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join("") || `<div style="color:var(--muted);padding:20px">No accounts in this filter. Click <strong>+ Login / Add Account</strong>.</div>`;
+
+  document.getElementById("activeEnvPreview").textContent = activeEnvText().replace(/(KEY=")(.{0,6}).*?(.{0,4})(")/g, "$1$2••••$3$4");
+}
+
+window.setActive = id => {
+  state.activeId = id;
+  const a = state.accounts.find(x => x.id === id);
+  if (a) { a.lastUsed = Date.now(); logEvent(`[switch] Active account → ${a.label}`); toast(`Active: ${a.label}`); }
+  persist(); renderAll();
+};
+window.cliLogin = (provider, id) => {
+  nativeSend(`LOGIN:${provider}:${id}`);
+  logEvent(`[login] Launched isolated ${provider} CLI login for profile '${id}'`);
+  toast(`Opening terminal for ${provider} login...`);
+};
+window.resetOne = id => {
+  const a = state.accounts.find(x => x.id === id);
+  if (a) { a.used = 0; logEvent(`[reset] Cleared token usage for ${a.label}`); toast(`Reset ${a.label}`); }
+  persist(); renderAll();
+};
+window.deleteAcc = id => {
+  if (state.accounts.length <= 1) { toast("Keep at least 1 account in pool"); return; }
+  state.accounts = state.accounts.filter(x => x.id !== id);
+  if (state.activeId === id) state.activeId = state.accounts[0].id;
+  logEvent(`[pool ] Removed account '${id}'`);
+  persist(); renderAll();
+};
+
+/* ── NAVIGATION & EVENTS ─────────────────────────────────── */
+const VIEW_META = {
+  dashboard: ["Dashboard", "Multi-account AI workspace with automatic token rotation"],
+  accounts: ["Accounts & Auto-Rotation", "Login multiple accounts & rotate automatically when quota runs out"],
+  powertool: ["AGY Powertool", "Live Context Window breakdown & real-time Tokens/Second telemetry plugin"],
+  worktrees: ["Worktrees", "Live git worktree entries detected in your workspace"],
+  agents: ["Agents & IPC", "Detected system CLIs and 1,171 IPC channels across 102 domains"],
+  skills: ["Skills", "45 CLI & skill modules ready for orchestration"],
+  config: ["Config & External API", "1-click token-saving presets & custom API endpoints (Antigravity, OpenRouter, Ollama...)"],
+  console: ["Console", "Interactive commands: /login, /rotate, /powertool, /config, /accounts, /status, /theme, /help"]
+};
+
+function switchView(name) {
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${name}`));
+  document.getElementById("topTitle").textContent = VIEW_META[name][0];
+  document.getElementById("topSub").textContent = VIEW_META[name][1];
+}
+window.switchView = switchView;
+document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+
+document.getElementById("autoToggle").addEventListener("click", () => {
+  state.autoRotate = !state.autoRotate;
+  logEvent(`[cfg ] Auto-Rotate set to ${state.autoRotate ? 'ON' : 'OFF'}`);
+  persist(); renderAll();
+});
+document.getElementById("strategySel").addEventListener("change", e => {
+  state.strategy = e.target.value; persist(); renderAll();
+});
+document.getElementById("thresholdSel").addEventListener("change", e => {
+  state.threshold = Number(e.target.value); persist(); renderAll();
+});
+document.getElementById("resetAllBtn").addEventListener("click", () => {
+  state.accounts.forEach(a => a.used = 0);
+  logEvent("[reset] All account quotas reset to 0%");
+  toast("All quotas reset");
+  persist(); renderAll();
+});
+document.getElementById("topRotateBtn").addEventListener("click", () => rotateNow("manual"));
+document.getElementById("sideRotateBtn").addEventListener("click", () => rotateNow("manual"));
+document.getElementById("simExhaustBtn").addEventListener("click", simulateExhaust);
+
+document.querySelectorAll("#provPills .pill").forEach(p => p.addEventListener("click", () => {
+  document.querySelectorAll("#provPills .pill").forEach(x => x.classList.remove("active"));
+  p.classList.add("active");
+  provFilter = p.dataset.p;
+  renderAll();
+}));
+
+/* Modal */
+const addModal = document.getElementById("addModal");
+function openAddModal() { addModal.classList.add("open"); }
+window.openAddModal = openAddModal;
+document.getElementById("openAddBtn").addEventListener("click", openAddModal);
+document.getElementById("mCancelBtn").addEventListener("click", () => addModal.classList.remove("open"));
+document.getElementById("mAuthMode").addEventListener("change", e => {
+  document.getElementById("mKeyField").style.display = e.target.value === "apikey" ? "flex" : "none";
+});
+document.getElementById("mSaveBtn").addEventListener("click", () => {
+  const provider = document.getElementById("mProvider").value;
+  const label = document.getElementById("mLabel").value.trim() || `${provider}-${Date.now().toString(36).slice(-4)}`;
+  const auth = document.getElementById("mAuthMode").value;
+  const apiKey = auth === "apikey" ? document.getElementById("mKey").value.trim() : "";
+  const limit = Number(document.getElementById("mLimit").value) || 500000;
+  const id = `${provider}-${Date.now().toString(36)}`;
+  state.accounts.push({ id, provider, label, auth, apiKey, used: 0, limit, lastUsed: Date.now(), resetsIn: "5h 00m" });
+  state.activeId = id;
+  logEvent(`[pool ] Added ${provider} account '${label}' (${auth})`);
+  addModal.classList.remove("open");
+  document.getElementById("mLabel").value = "";
+  document.getElementById("mKey").value = "";
+  persist(); renderAll(); switchView("accounts");
+  if (auth === "oauth") cliLogin(provider, id);
+  else toast(`Added ${label}`);
+});
+
+/* Theme switcher */
+let themeIdx = 0;
+function cycleTheme() {
+  themeIdx = (themeIdx + 1) % THEMES.length;
+  const th = THEMES[themeIdx];
+  const r = document.documentElement.style;
+  r.setProperty("--primary", th.primary);
+  r.setProperty("--bright", th.bright);
+  r.setProperty("--dim", th.dim);
+  r.setProperty("--ember", th.ember);
+  r.setProperty("--border", `rgba(${th.base.join(",")},0.16)`);
+  r.setProperty("--border-hi", `rgba(${th.base.join(",")},0.42)`);
+  r.setProperty("--rgb-base", th.base.join(","));
+  r.setProperty("--rgb-hi", th.hi.join(","));
+  r.setProperty("--rgb-lo", th.lo.join(","));
+  r.setProperty("--rgb-ember", th.emb.join(","));
+  document.getElementById("themeBtn").textContent = `Theme: ${th.name}`;
+  toast(`Theme: ${th.name}`);
+}
+document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+
+/* Populate static lists */
+document.getElementById("wtList").innerHTML = SYSTEM_DATA.worktrees.map(w =>
+  `<div class="list-row"><span class="status-tag st-ready mono">${w.branch}</span><span class="mono" style="color:var(--muted)">${w.commit}</span><span class="mono" style="color:var(--text)">${w.path}</span></div>`
+).join("");
+
+document.getElementById("agentList").innerHTML = SYSTEM_DATA.agents.map(a =>
+  `<div class="list-row"><span style="color:${a.installed ? 'var(--ok)' : 'var(--muted)'}">${a.installed ? '●' : '○'}</span><strong style="min-width:74px">${a.name}</strong><span class="mono" style="color:var(--muted);font-size:12px">${a.version}</span></div>`
+).join("");
+
+function renderIpc(q = "") {
+  const s = q.toLowerCase();
+  document.getElementById("ipcList").innerHTML = IPC_DOMAINS
+    .filter(([n,,d]) => !s || n.toLowerCase().includes(s) || d.toLowerCase().includes(s))
+    .map(([n,c,d]) => `<div class="list-row"><strong style="min-width:96px;color:var(--primary)">${n}</strong><span class="status-tag st-ready">${c} ch</span><span style="color:var(--muted);font-size:12px">${d}</span></div>`).join("");
+}
+renderIpc();
+document.getElementById("ipcSearch").addEventListener("input", e => renderIpc(e.target.value));
+
+document.getElementById("skillList").innerHTML = SKILL_GROUPS.map(([n,d]) =>
+  `<div class="list-row"><strong style="min-width:130px;color:var(--primary)">${n}</strong><span class="mono" style="color:var(--text);font-size:12px">${d}</span></div>`
+).join("");
+
+/* Console commands (now includes /login, /rotate, /accounts, /status!) */
+function runCmd() {
+  const inp = document.getElementById("cmdInput");
+  const raw = inp.value.trim(); inp.value = "";
+  if (!raw) return;
+  logEvent(`> ${raw}`);
+  const [cmd, ...rest] = raw.split(" ");
+  const arg = rest.join(" ");
+  switch (cmd) {
+    case "/help": case "help":
+      logEvent("Commands: /login  /rotate  /exhaust  /powertool  /config  /ctx  /tps  /accounts  /status  /theme  /ipc <q>  /worktrees  /agents  /skills  /clear");
+      break;
+    case "/config": case "/preset":
+      switchView("config"); break;
+    case "/powertool": case "/ctx": case "/tps":
+      switchView("powertool"); break;
+    case "/login": case "login":
+      switchView("accounts"); openAddModal(); break;
+    case "/rotate": case "rotate":
+      rotateNow("command"); break;
+    case "/exhaust":
+      simulateExhaust(); break;
+    case "/accounts":
+      switchView("accounts"); break;
+    case "/status":
+      const a = state.accounts.find(x => x.id === state.activeId);
+      logEvent(`[status] Active: ${a ? a.label : 'none'} (${a ? usagePct(a)+'%' : '-'}) · Auto-Rotate: ${state.autoRotate ? 'ON' : 'OFF'} · Strategy: ${state.strategy}`);
+      break;
+    case "/theme": cycleTheme(); break;
+    case "/ipc":
+      document.getElementById("ipcSearch").value = arg; renderIpc(arg); switchView("agents"); break;
+    case "/worktrees": switchView("worktrees"); break;
+    case "/agents": switchView("agents"); break;
+    case "/skills": switchView("skills"); break;
+    case "/clear": document.getElementById("consoleLog").innerHTML = ""; break;
+    default:
+      logEvent(`[?   ] Unknown command '${cmd}'. Try /help.`);
+  }
+}
+document.getElementById("cmdRunBtn").addEventListener("click", runCmd);
+document.getElementById("cmdInput").addEventListener("keydown", e => { if (e.key === "Enter") runCmd(); });
+
+/* Initial log & render */
+persist();
+renderAll();
+logEvent("[core] AZAZEL v2.0 GUI ready — click '+ Add Account' or run /login");
+
+/* ── HELL GOAT CANVAS RENDERER (Hero + Sidebar Mini) ─────── */
+function sdistSeg(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
+  const l2 = vx*vx + vy*vy;
+  if (!l2) return [Math.hypot(wx, wy), 0];
+  const t = Math.max(0, Math.min(1, (wx*vx + wy*vy) / l2));
+  return [Math.hypot(px - (ax + t*vx), py - (ay + t*vy)), t];
+}
+const HORN_PTS = [
+  [0.11,-0.34,0.148],[0.24,-0.52,0.142],[0.42,-0.68,0.130],[0.64,-0.78,0.114],
+  [0.86,-0.76,0.094],[1.04,-0.62,0.074],[1.13,-0.44,0.054],[1.12,-0.26,0.036],
+  [1.03,-0.14,0.021],[0.95,-0.11,0.009]
+];
+const DOTS = [];
+for (let py = -1.0; py <= 1.02; py += 0.04) {
+  for (let px = -1.24; px <= 1.24; px += 0.04) {
+    const ax = Math.abs(px); let kind = 0, strength = 0.7;
+    for (let i = 0; i < HORN_PTS.length - 1; i++) {
+      const [x0,y0,r0] = HORN_PTS[i], [x1,y1,r1] = HORN_PTS[i+1];
+      const [d, st] = sdistSeg(ax, py, x0, y0, x1, y1);
+      const r = r0 + (r1 - r0) * st;
+      if (d < r) {
+        const s = (i + st) / (HORN_PTS.length - 1);
+        if (1 - d/r < 0.34 || Math.sin(s * 22 * Math.PI) > 0.32) { kind = 1; strength = 0.96; }
+      }
+    }
+    if (py < -0.28 && py > -0.72 && ax < 0.38) {
+      const [ds, ts] = sdistSeg(ax, py, 0.08, -0.34, 0.16, -0.58);
+      if (ds < 0.036 * (1 - 0.7 * ts)) { kind = 1; strength = 0.96; }
+    }
+    if (py > -0.18 && py < 0.24 && ax > 0.34 && ax < 1.08) {
+      const s = (ax - 0.34) / 0.74, ey = -0.05 + 0.18 * s - 0.06 * Math.sin(s * Math.PI);
+      const hw = 0.115 * Math.pow(1 - s, 1.15) * (0.45 + 0.55 * Math.sin(s * Math.PI));
+      const dy = Math.abs(py - ey);
+      if (dy < hw && (dy > hw * 0.50 || dy < 0.015)) { kind = 1; strength = 0.85; }
+    }
+    if (py >= -0.42 && py <= 0.54) {
+      let mw = py < -0.22 ? 0.20 + 0.28 * ((py + 0.42) / 0.20)
+        : py < -0.02 ? 0.48 - 0.04 * ((py + 0.22) / 0.20)
+        : py < 0.14 ? 0.44 - 0.12 * ((py + 0.02) / 0.16)
+        : py < 0.34 ? 0.32 - 0.12 * ((py - 0.14) / 0.20)
+        : 0.20 - 0.055 * ((py - 0.34) / 0.20);
+      if (ax <= mw) {
+        const eyc = -0.015 + (0.24 - ax) * 0.36;
+        if (Math.pow((ax - 0.22) / 0.135, 2) + Math.pow((py - eyc) / 0.088, 2) < 1.0) {
+          if (Math.abs(py - eyc) < 0.025 && ax > 0.125 && ax < 0.305) DOTS.push({ px, py, kind: 2, strength: 1, eye: true });
+          continue;
+        }
+        if (Math.pow((ax - 0.235) / 0.092, 2) + Math.pow((py - 0.22 - (ax - 0.235) * 0.4) / 0.072, 2) < 0.85) continue;
+        if (Math.pow((ax - 0.068) / 0.042, 2) + Math.pow((py - 0.38 - (0.068 - ax) * 0.45) / 0.052, 2) < 0.90) continue;
+        if (Math.abs(py - (0.48 - Math.abs(ax - 0.06) * 0.28)) < 0.022 && ax < 0.135) continue;
+        const rd = ax / 0.075 + Math.abs(py + 0.22) / 0.105;
+        if (rd > 0.54 && rd < 0.93) { kind = 2; strength = 1; }
+        else if (rd <= 0.54) { if (ax < 0.02 && Math.abs(py + 0.22) < 0.072) { kind = 2; strength = 1; } else continue; }
+        else {
+          const out = ax > mw - 0.046 || py < -0.37 || (py > 0.495 && ax < 0.15);
+          const brow = Math.abs(py - (-0.10 + (0.36 - ax) * 0.24)) < 0.036 && ax > 0.05 && ax < 0.40;
+          const br = ax < 0.038 && py > -0.06 && py < 0.34;
+          if (out || brow || br) { kind = 1; strength = 0.96; }
+          else if ((Math.round((ax+2)*26) + Math.round((py+2)*26)) % 3 === 0) { kind = 3; strength = 0.46; }
+        }
+      }
+    }
+    if (py >= 0.50 && py <= 0.98) {
+      const s = (py - 0.50) / 0.48, cw = 0.145 * Math.pow(1 - s, 0.84) + 0.012;
+      if (ax <= cw && (ax > cw - 0.034 || s > 0.76 || Math.abs(Math.sin((ax / Math.max(cw,0.01)) * 2.5 * Math.PI)) > 0.52)) { kind = 4; strength = 0.92; }
+      if (ax > 0.14 && ax < 0.38 && py < 0.82) {
+        const sb = (py - 0.50) / 0.32;
+        if (Math.abs(ax - (0.16 + 0.13 * sb)) < 0.036 * (1 - sb * 0.85)) { kind = 4; strength = 0.84; }
+      }
+    }
+    if (py > -0.94 && py < -0.52 && ax < 0.22) {
+      const [dc] = sdistSeg(ax, py, 0.0, -0.88, 0.12, -0.60);
+      const [db] = sdistSeg(ax, py, 0.0, -0.66, 0.13, -0.66);
+      if (dc < 0.023 || db < 0.020) { kind = 2; strength = 1; }
+    }
+    if (kind > 0) DOTS.push({ px, py, kind, strength, eye: false });
+  }
+}
+
+const EMBERS = Array.from({ length: 24 }, (_, i) => ({
+  seed: i * 1.43, side: i % 2 === 0 ? 1 : -1, speed: 0.25 + (i % 6) * 0.08, xBase: 0.56 + (i % 5) * 0.15
+}));
+
+function rgbLerp(a, b, t) {
+  const c = Math.max(0, Math.min(1, t));
+  return `rgb(${(a[0]+(b[0]-a[0])*c)|0},${(a[1]+(b[1]-a[1])*c)|0},${(a[2]+(b[2]-a[2])*c)|0})`;
+}
+
+function drawGoatOn(canvasEl, t, isMini) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvasEl.clientWidth, h = canvasEl.clientHeight;
+  if (w === 0 || h === 0) return;
+  if (canvasEl.width !== Math.round(w * dpr) || canvasEl.height !== Math.round(h * dpr)) {
+    canvasEl.width = Math.round(w * dpr);
+    canvasEl.height = Math.round(h * dpr);
+  }
+  const ctx = canvasEl.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const th = THEMES[themeIdx];
+  const cx = w / 2, cy = h / 2 + (isMini ? 0 : Math.sin(t * 1.8) * 4);
+  const scale = Math.min(w / 2.6, h / 2.2);
+  const wave = (t * 0.9) % 3.2 - 1.2;
+  const pulse = 0.55 + 0.45 * Math.sin(t * 3.8);
+  const blink = (t % 4.1) > 3.86;
+
+  if (!isMini) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(t * 0.07);
+    ctx.strokeStyle = `rgba(${th.base.join(",")},0.16)`;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 8]);
+    ctx.beginPath(); ctx.arc(0, 0, scale * 1.0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  const baseR = isMini ? 0.9 : 2.1;
+  for (let i = 0; i < DOTS.length; i++) {
+    const d = DOTS[i];
+    if (d.eye && blink) continue;
+    const sway = d.kind === 4 ? Math.sin(t * 2.1 + d.py * 4.2) * 0.016 * Math.max(0, d.py - 0.5) : 0;
+    const sx = cx + (d.px + sway) * scale, sy = cy + d.py * scale;
+    let r = baseR;
+    if (d.kind === 2) {
+      ctx.fillStyle = rgbLerp(th.emb, th.hi, pulse);
+      if (!isMini) { ctx.shadowColor = `rgb(${th.emb.join(",")})`; ctx.shadowBlur = 10; }
+      r = baseR * 1.2;
+    } else {
+      ctx.shadowBlur = 0;
+      const diag = (d.px + 1.24) / 2.48 * 0.72 + (d.py + 1) / 2 * 0.48;
+      const sh = Math.exp(-Math.pow((diag - wave) * 4.8, 2));
+      ctx.fillStyle = sh > 0.25 ? rgbLerp(th.base, th.hi, sh) : rgbLerp(th.lo, th.base, d.strength);
+      if (d.kind === 3) r = baseR * 0.7;
+    }
+    ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  if (!isMini) {
+    ctx.shadowBlur = 8;
+    for (const e of EMBERS) {
+      const life = (t * e.speed + e.seed) % 1;
+      const ex = cx + e.side * (e.xBase + Math.sin(t * 2 + e.seed) * 0.14) * scale;
+      const ey = cy + (-0.16 - life * 0.88) * scale;
+      ctx.fillStyle = `rgba(${th.emb.join(",")},${((1 - life) * 0.88).toFixed(2)})`;
+      ctx.shadowColor = `rgb(${th.emb.join(",")})`;
+      ctx.beginPath(); ctx.arc(ex, ey, 1.8 * (1 - life * 0.45), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  }
+}
+
+const heroCanvas = document.getElementById("heroGoat");
+const miniCanvas = document.getElementById("miniGoat");
+
+/* ═══════════════════════════════════════════════════════════════════
+   AGY POWERTOOL PLUGIN — HAND-CODED CONTEXT & TOK/S TELEMETRY ENGINE
+   ═══════════════════════════════════════════════════════════════════ */
+const PT = {
+  streaming: true,
+  maxCtx: 1000000,
+  baseTps: 82,
+  modelName: "Claude Sonnet 4.6",
+  buckets: {
+    sys: 14200,
+    code: 68400,
+    tools: 42100,
+    chat: 29800,
+    think: 11500
+  },
+  outTotal: 4280,
+  tpsNow: 81.4,
+  peakTps: 98.2,
+  avgSum: 81.4,
+  avgCount: 1,
+  ttftMs: 215,
+  history: Array.from({ length: 64 }, (_, i) => 62 + Math.sin(i * 0.25) * 14 + (i % 5) * 2),
+  turnNo: 6,
+  turns: [
+    { no: 6, src: "agent-code", inp: 18420, out: 1420, tps: 88.4, ttft: 196 },
+    { no: 5, src: "rea-tool", inp: 24100, out: 980, tps: 79.1, ttft: 248 },
+    { no: 4, src: "user-prompt", inp: 11200, out: 760, tps: 84.7, ttft: 204 },
+    { no: 3, src: "shell-out", inp: 15800, out: 640, tps: 74.2, ttft: 262 },
+    { no: 2, src: "reasoning", inp: 9400, out: 480, tps: 69.8, ttft: 290 }
+  ],
+  lastSample: 0
+};
+
+function ptUsed() {
+  const b = PT.buckets;
+  return b.sys + b.code + b.tools + b.chat + b.think;
+}
+
+function fmtTok(n) {
+  if (n >= 1000000) return (n / 1000000).toFixed(2) + "M";
+  if (n >= 1000) return (n / 1000).toFixed(1) + "k";
+  return String(Math.round(n));
+}
+
+function renderPtDom() {
+  const used = ptUsed();
+  const pct = Math.min(100, (used / PT.maxCtx) * 100);
+  const freePct = Math.max(0, 100 - pct);
+
+  // Sidebar badge + Dashboard mini strip
+  document.getElementById("navTpsBadge").textContent = `${PT.tpsNow.toFixed(0)} t/s`;
+  document.getElementById("dashCtxTxt").textContent = `${fmtTok(used)} / ${fmtTok(PT.maxCtx)} (${pct.toFixed(1)}%)`;
+  document.getElementById("dashCtxBar").style.width = `${pct.toFixed(1)}%`;
+  document.getElementById("dashTpsTxt").textContent = PT.tpsNow.toFixed(1);
+
+  // Powertool header stats
+  document.getElementById("ptCtxLabel").textContent = `${used.toLocaleString()} / ${PT.maxCtx.toLocaleString()} tok`;
+  const health = pct > 85 ? "Critical — Consider Reset" : pct > 60 ? "Warm" : "Healthy";
+  document.getElementById("ptModelLabel").textContent = `${PT.modelName} · ${health}`;
+  document.getElementById("ptTpsNow").textContent = PT.tpsNow.toFixed(1);
+  document.getElementById("ptPeak").textContent = PT.peakTps.toFixed(1);
+  document.getElementById("ptAvg").textContent = (PT.avgSum / PT.avgCount).toFixed(1);
+  document.getElementById("ptTtft").textContent = `${Math.round(PT.ttftMs)}ms`;
+  document.getElementById("ptOutTot").textContent = fmtTok(PT.outTotal);
+  const rs = document.getElementById("ptRotStat");
+  rs.textContent = state.autoRotate ? "ON" : "OFF";
+  rs.style.color = state.autoRotate ? "var(--ok)" : "var(--muted)";
+  document.getElementById("ptFreeTxt").textContent = `Free headroom: ${freePct.toFixed(1)}% (${fmtTok(Math.max(0, PT.maxCtx - used))} left)`;
+
+  // Stacked breakdown bar
+  const b = PT.buckets;
+  const segs = [
+    ["segSys", "System", b.sys, "#f5cc2a"],
+    ["segCode", "Codebase", b.code, "#ff8c32"],
+    ["segTools", "Tools", b.tools, "#3ce08e"],
+    ["segChat", "Messages", b.chat, "#60a5fa"],
+    ["segThink", "Thinking", b.think, "#c084fc"]
+  ];
+  let legHtml = "";
+  segs.forEach(([id, lbl, val, col]) => {
+    const sp = (val / PT.maxCtx) * 100;
+    document.getElementById(id).style.width = `${sp.toFixed(2)}%`;
+    legHtml += `<div class="leg-item"><span class="leg-dot" style="background:${col}"></span><span style="color:var(--muted)">${lbl}</span><div style="font-size:13.5px;font-weight:700;color:var(--text);margin-top:4px">${fmtTok(val)}</div><div style="color:var(--dim);font-size:10.5px">${sp.toFixed(1)}%</div></div>`;
+  });
+  document.getElementById("ptLegend").innerHTML = legHtml;
+
+  // Turn table
+  document.getElementById("ptTurnsBody").innerHTML = PT.turns.slice(0, 7).map(tr =>
+    `<tr><td style="color:var(--primary)">#${tr.no}</td><td>${tr.src}</td><td>${fmtTok(tr.inp)}</td><td>${fmtTok(tr.out)}</td><td style="color:var(--bright);font-weight:700">${tr.tps.toFixed(1)} t/s</td><td style="color:var(--muted)">${tr.ttft}ms</td><td>${pct.toFixed(1)}%</td></tr>`
+  ).join("");
+}
+
+function drawCtxGauge() {
+  const c = document.getElementById("ctxGauge");
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  }
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const th = THEMES[themeIdx];
+  const pct = Math.min(1, ptUsed() / PT.maxCtx);
+  const cx = w / 2, cy = h * 0.68, r = Math.min(w * 0.40, h * 0.56);
+  const startA = Math.PI * 0.85, endA = Math.PI * 2.15;
+
+  // Track
+  ctx.lineWidth = 14;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(255,255,255,0.08)";
+  ctx.beginPath(); ctx.arc(cx, cy, r, startA, endA); ctx.stroke();
+
+  // Active arc
+  const grad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+  grad.addColorStop(0, th.primary);
+  grad.addColorStop(0.65, th.bright);
+  grad.addColorStop(1, pct > 0.8 ? "#ff4d4d" : th.ember);
+  ctx.strokeStyle = grad;
+  ctx.shadowColor = `rgb(${th.base.join(",")})`;
+  ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(cx, cy, r, startA, startA + (endA - startA) * Math.max(0.015, pct)); ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Center text
+  ctx.fillStyle = th.bright;
+  ctx.font = "800 30px 'JetBrains Mono', ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(`${(pct * 100).toFixed(1)}%`, cx, cy - 2);
+  ctx.fillStyle = "#8b8578";
+  ctx.font = "600 11px Inter, sans-serif";
+  ctx.fillText("CONTEXT USED", cx, cy + 19);
+}
+
+function drawTpsChart() {
+  const c = document.getElementById("tpsChart");
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  }
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const th = THEMES[themeIdx];
+  const pad = 12;
+  // Horizontal grid lines
+  ctx.strokeStyle = "rgba(255,255,255,0.05)";
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) {
+    const gy = (h / 4) * i;
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+  }
+
+  const pts = PT.history;
+  const maxVal = Math.max(120, PT.peakTps * 1.15);
+  const stepX = w / (pts.length - 1);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, `rgba(${th.base.join(",")},0.34)`);
+  grad.addColorStop(1, `rgba(${th.base.join(",")},0.0)`);
+
+  ctx.beginPath();
+  pts.forEach((v, i) => {
+    const x = i * stepX, y = h - pad - (v / maxVal) * (h - pad * 2);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+
+  ctx.beginPath();
+  pts.forEach((v, i) => {
+    const x = i * stepX, y = h - pad - (v / maxVal) * (h - pad * 2);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = th.bright;
+  ctx.lineWidth = 2.2;
+  ctx.shadowColor = `rgb(${th.base.join(",")})`;
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+document.getElementById("ptStreamBtn").addEventListener("click", () => {
+  PT.streaming = !PT.streaming;
+  document.getElementById("ptStreamBtn").textContent = PT.streaming ? "⏸ Pause Stream" : "▶ Resume Stream";
+});
+document.getElementById("ptModelSel").addEventListener("change", e => {
+  const opt = e.target.selectedOptions[0];
+  PT.maxCtx = Number(e.target.value);
+  PT.baseTps = Number(opt.dataset.tps);
+  PT.modelName = opt.dataset.name;
+  toast(`Powertool model → ${PT.modelName}`);
+  renderPtDom();
+
+});
+document.getElementById("ptBurstBtn").addEventListener("click", () => {
+  const addOut = Math.round(650 + Math.random() * 1400);
+  const addInp = Math.round(4500 + Math.random() * 12000);
+  const burstTps = PT.baseTps * (1.08 + Math.random() * 0.35);
+  PT.buckets.code += Math.round(addInp * 0.55);
+  PT.buckets.tools += Math.round(addInp * 0.25);
+  PT.buckets.chat += Math.round(addInp * 0.20);
+  PT.buckets.think += Math.round(addOut * 0.6);
+  PT.outTotal += addOut;
+  PT.tpsNow = burstTps;
+  PT.peakTps = Math.max(PT.peakTps, burstTps);
+  PT.turnNo++;
+  PT.turns.unshift({ no: PT.turnNo, src: "burst-turn", inp: addInp, out: addOut, tps: burstTps, ttft: Math.round(160 + Math.random() * 90) });
+  // Feed active account usage too so Auto-Rotate triggers naturally if threshold hit!
+  const act = state.accounts.find(a => a.id === state.activeId);
+  if (act) {
+    act.used = Math.min(act.limit, act.used + addInp + addOut);
+    if (usagePct(act) >= state.threshold && state.autoRotate) rotateNow("powertool: quota hit");
+    else { persist(); renderAll(); }
+  }
+  toast(`⚡ Burst +${fmtTok(addOut)} tok @ ${burstTps.toFixed(1)} tok/s`);
+  renderPtDom();
+
+});
+document.getElementById("ptResetBtn").addEventListener("click", () => {
+  PT.buckets = { sys: 14200, code: 0, tools: 0, chat: 0, think: 0 };
+  PT.outTotal = 0;
+  PT.turns = [];
+  PT.turnNo = 0;
+  toast("Context window cleared (kept system prompt)");
+  renderPtDom();
+
+});
+
+renderPtDom();
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   CONFIG, TOKEN-SAVING PRESETS & EXTERNAL API ENDPOINTS
+   ═══════════════════════════════════════════════════════════════════ */
+const PRESETS = [
+  { id: "antigravity-saver", name: "Antigravity Ultra-Saver", tag: "BEST SAVING", save: "~62%", desc: "Prompt cache + diff-only + 120K cap + 2K thinking", cfg: { promptCache: true, diffOnly: true, autoCompact: true, compactAt: 70, thinkingBudget: 2048, maxContext: 120000 } },
+  { id: "claude-balanced", name: "Claude Code Balanced", tag: "BALANCED", save: "~42%", desc: "Prompt cache + smart prune + 200K cap + 8K thinking", cfg: { promptCache: true, diffOnly: true, autoCompact: true, compactAt: 80, thinkingBudget: 8192, maxContext: 200000 } },
+  { id: "gemini-flash-route", name: "Gemini Flash Routing", tag: "FAST", save: "~55%", desc: "Fast model routing + 400K ctx + 2K thinking", cfg: { promptCache: true, diffOnly: false, autoCompact: true, compactAt: 70, thinkingBudget: 2048, maxContext: 400000 } },
+  { id: "local-ollama", name: "Local Ollama / vLLM", tag: "FREE", save: "100% API", desc: "Zero API cost — connect http://localhost:11434/v1", cfg: { promptCache: false, diffOnly: true, autoCompact: true, compactAt: 60, thinkingBudget: 0, maxContext: 64000 }, ep: { name: "Ollama Local", proto: "openai", url: "http://localhost:11434/v1", model: "qwen2.5-coder:14b", apiKey: "" } }
+];
+
+if (!state.tokenConfig) {
+  state.tokenConfig = Object.assign({ preset: "antigravity-saver" }, PRESETS[0].cfg);
+}
+if (!Array.isArray(state.endpoints)) {
+  state.endpoints = [
+    { id: "ep-antigravity", name: "Antigravity Proxy", proto: "anthropic", url: "https://api.anthropic.com", model: "claude-sonnet-4-6", apiKey: "" },
+    { id: "ep-openrouter", name: "OpenRouter (Free/Cheap)", proto: "openai", url: "https://openrouter.ai/api/v1", model: "deepseek/deepseek-chat-v3", apiKey: "" }
+  ];
+}
+if (!state.activeEndpointId && state.endpoints.length) state.activeEndpointId = state.endpoints[0].id;
+
+function calcSavingsPct() {
+  const c = state.tokenConfig;
+  let s = 0;
+  if (c.promptCache) s += 32;
+  if (c.diffOnly) s += 16;
+  if (c.autoCompact) s += (c.compactAt <= 60 ? 14 : c.compactAt <= 70 ? 10 : 6);
+  if (c.thinkingBudget <= 2048) s += 6;
+  if (c.maxContext <= 120000) s += 4;
+  return Math.min(72, s);
+}
+
+function renderConfig() {
+  const c = state.tokenConfig;
+  document.getElementById("swCache").className = "switch" + (c.promptCache ? " on" : "");
+  document.getElementById("swDiff").className = "switch" + (c.diffOnly ? " on" : "");
+  document.getElementById("swCompact").className = "switch" + (c.autoCompact ? " on" : "");
+  document.getElementById("optCompactAt").value = String(c.compactAt);
+  document.getElementById("optThink").value = String(c.thinkingBudget);
+  document.getElementById("optMaxCtx").value = String(c.maxContext);
+  document.getElementById("cfgSavingsTxt").textContent = `~${calcSavingsPct()}%`;
+
+  document.getElementById("presetGrid").innerHTML = PRESETS.map(p => {
+    const act = c.preset === p.id;
+    return `<div class="acc-card ${act ? 'is-active' : ''}" style="cursor:pointer;gap:8px" onclick="applyPreset('${p.id}')">
+      <div class="acc-top">
+        <div>
+          <span class="acc-prov">${p.tag}</span>
+          <div class="acc-name">${p.name}</div>
+        </div>
+        <span class="status-tag ${act ? 'st-active' : 'st-ready'}">${p.save}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted)">${p.desc}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("epList").innerHTML = state.endpoints.map(ep => {
+    const act = ep.id === state.activeEndpointId;
+    return `<div class="list-row" style="${act ? 'border-color:var(--primary)' : ''}">
+      <span class="status-tag ${act ? 'st-active' : 'st-ready'}">${act ? 'ACTIVE' : ep.proto.toUpperCase()}</span>
+      <strong style="min-width:165px">${ep.name}</strong>
+      <span class="mono" style="color:var(--primary);font-size:12px;min-width:190px">${ep.model}</span>
+      <span class="mono" style="color:var(--muted);font-size:11.5px;flex:1">${ep.url}</span>
+      ${act ? '' : `<button class="btn btn-sm btn-primary" onclick="useEndpoint('${ep.id}')">Use</button>`}
+      <button class="btn btn-sm btn-danger" onclick="delEndpoint('${ep.id}')">Delete</button>
+    </div>`;
+  }).join("");
+}
+
+window.applyPreset = id => {
+  const p = PRESETS.find(x => x.id === id);
+  if (!p) return;
+  state.tokenConfig = Object.assign({ preset: p.id }, p.cfg);
+  PT.maxCtx = p.cfg.maxContext;
+  if (p.ep && !state.endpoints.some(e => e.url === p.ep.url)) {
+    const nid = "ep-" + Date.now().toString(36);
+    state.endpoints.push(Object.assign({ id: nid }, p.ep));
+    state.activeEndpointId = nid;
+  }
+  logEvent(`[cfg ] Applied preset '${p.name}' (est. savings ~${calcSavingsPct()}%)`);
+  toast(`Applied ${p.name}`);
+  persist(); renderConfig(); renderPtDom();
+};
+window.useEndpoint = id => {
+  state.activeEndpointId = id;
+  const ep = state.endpoints.find(x => x.id === id);
+  if (ep) { logEvent(`[api ] Active external endpoint → ${ep.name} (${ep.model})`); toast(`Active API: ${ep.name}`); }
+  persist(); renderConfig();
+};
+window.delEndpoint = id => {
+  state.endpoints = state.endpoints.filter(x => x.id !== id);
+  if (state.activeEndpointId === id) state.activeEndpointId = state.endpoints[0]?.id || "";
+  persist(); renderConfig();
+};
+
+document.getElementById("optCacheRow").addEventListener("click", () => { state.tokenConfig.promptCache = !state.tokenConfig.promptCache; state.tokenConfig.preset = "custom"; persist(); renderConfig(); });
+document.getElementById("optDiffRow").addEventListener("click", () => { state.tokenConfig.diffOnly = !state.tokenConfig.diffOnly; state.tokenConfig.preset = "custom"; persist(); renderConfig(); });
+document.getElementById("optCompactRow").addEventListener("click", () => { state.tokenConfig.autoCompact = !state.tokenConfig.autoCompact; state.tokenConfig.preset = "custom"; persist(); renderConfig(); });
+document.getElementById("optCompactAt").addEventListener("change", e => { state.tokenConfig.compactAt = Number(e.target.value); state.tokenConfig.preset = "custom"; persist(); renderConfig(); });
+document.getElementById("optThink").addEventListener("change", e => { state.tokenConfig.thinkingBudget = Number(e.target.value); state.tokenConfig.preset = "custom"; persist(); renderConfig(); });
+document.getElementById("optMaxCtx").addEventListener("change", e => { state.tokenConfig.maxContext = Number(e.target.value); PT.maxCtx = state.tokenConfig.maxContext; state.tokenConfig.preset = "custom"; persist(); renderConfig(); renderPtDom(); });
+document.getElementById("epAddBtn").addEventListener("click", () => {
+  const name = document.getElementById("epName").value.trim();
+  const url = document.getElementById("epUrl").value.trim();
+  const model = document.getElementById("epModel").value.trim();
+  const proto = document.getElementById("epProto").value;
+  const apiKey = document.getElementById("epKey").value.trim();
+  if (!name || !url || !model) { toast("Fill Name, Base URL & Model ID"); return; }
+  const id = "ep-" + Date.now().toString(36);
+  state.endpoints.push({ id, name, proto, url, model, apiKey });
+  state.activeEndpointId = id;
+  document.getElementById("epName").value = "";
+  document.getElementById("epUrl").value = "";
+  document.getElementById("epModel").value = "";
+  document.getElementById("epKey").value = "";
+  logEvent(`[api ] Added external API '${name}' (${model})`);
+  toast(`Saved ${name}`);
+  persist(); renderConfig();
+});
+document.getElementById("cfgExportBtn").addEventListener("click", () => {
+  persist();
+  toast("Saved config to ~/.config/azazel/active.env");
+});
+
+renderConfig();
+
+const t0 = performance.now();
+function anim(now) {
+  const t = (now - t0) / 1000;
+  drawGoatOn(miniCanvas, t, true);
+  if (document.getElementById("view-dashboard").classList.contains("active")) {
+    drawGoatOn(heroCanvas, t, false);
+  }
+  if (PT.streaming && now - PT.lastSample > 180) {
+    PT.lastSample = now;
+    const wave = Math.sin(t * 2.1) * 10 + Math.cos(t * 0.9) * 7 + (Math.random() - 0.5) * 9;
+    PT.tpsNow = Math.max(18, PT.baseTps + wave);
+    PT.peakTps = Math.max(PT.peakTps, PT.tpsNow);
+    PT.avgSum += PT.tpsNow; PT.avgCount++;
+    PT.ttftMs = Math.max(115, 220 + Math.sin(t * 1.4) * 35 + (Math.random() - 0.5) * 18);
+    PT.history.push(PT.tpsNow);
+    if (PT.history.length > 64) PT.history.shift();
+    PT.outTotal += Math.round(PT.tpsNow * 0.18);
+    PT.buckets.chat += Math.round(PT.tpsNow * 0.18);
+    if (ptUsed() > PT.maxCtx * 0.98) PT.buckets.chat = 15000;
+    renderPtDom();
+
+  }
+  if (document.getElementById("view-powertool").classList.contains("active")) {
+    drawCtxGauge();
+    drawTpsChart();
+  }
+  requestAnimationFrame(anim);
+}
+requestAnimationFrame(anim);
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#1f1404"/>
+      <stop offset="65%" stop-color="#090602"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff2a0"/>
+      <stop offset="48%" stop-color="#f5c42a"/>
+      <stop offset="100%" stop-color="#8c5a0a"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff099"/>
+      <stop offset="55%" stop-color="#ff8c1a"/>
+      <stop offset="100%" stop-color="#e03010"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="256" height="256" rx="44" fill="url(#bg)" stroke="url(#gold)" stroke-width="5"/>
+
+  <!-- Subtle outer occult ring -->
+  <circle cx="128" cy="128" r="108" fill="none" stroke="#f5c42a" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 6"/>
+
+  <!-- Inverted crown sigil between horns -->
+  <g filter="url(#glow)" stroke="url(#ember)" stroke-width="3.2" fill="none" stroke-linejoin="round">
+    <path d="M128 24 L112 58 L144 58 Z"/>
+    <line x1="128" y1="24" x2="128" y2="70"/>
+  </g>
+
+  <!-- Massive sweeping demonic ribbed horns -->
+  <g fill="none" stroke="url(#gold)" stroke-linecap="round">
+    <!-- Left horn -->
+    <path d="M114 82 C96 48, 56 36, 30 58 C18 70, 20 96, 38 106 C30 88, 36 68, 52 58 C72 48, 96 60, 108 88" fill="url(#gold)" stroke="#241502" stroke-width="2"/>
+    <!-- Right horn -->
+    <path d="M142 82 C160 48, 200 36, 226 58 C238 70, 236 96, 218 106 C226 88, 220 68, 204 58 C184 48, 160 60, 148 88" fill="url(#gold)" stroke="#241502" stroke-width="2"/>
+    <!-- Inner horn spikes -->
+    <path d="M114 84 L106 52 L120 76 Z" fill="url(#gold)"/>
+    <path d="M142 84 L150 52 L136 76 Z" fill="url(#gold)"/>
+  </g>
+
+  <!-- Horn ridges -->
+  <g stroke="#2a1903" stroke-width="2.5" opacity="0.72">
+    <path d="M101 66 L94 74"/><path d="M88 55 L82 65"/><path d="M72 49 L68 60"/><path d="M54 50 L54 61"/>
+    <path d="M155 66 L162 74"/><path d="M168 55 L174 65"/><path d="M184 49 L188 60"/><path d="M202 50 L202 61"/>
+  </g>
+
+  <!-- Flared blade ears -->
+  <path d="M90 112 L34 128 L72 138 L92 126 Z" fill="url(#gold)" stroke="#241502" stroke-width="2"/>
+  <path d="M166 112 L222 128 L184 138 L164 126 Z" fill="url(#gold)" stroke="#241502" stroke-width="2"/>
+
+  <!-- Angular Hell-Goat Skull -->
+  <path d="M128 74 L162 94 L168 122 L154 152 L144 186 L128 198 L112 186 L102 152 L88 122 L94 94 Z"
+        fill="#120b03" stroke="url(#gold)" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- Cheek ridges & nasal bridge -->
+  <path d="M128 78 L128 186" stroke="url(#gold)" stroke-width="3" opacity="0.75"/>
+  <path d="M94 116 L128 126 L162 116" stroke="url(#gold)" stroke-width="3" fill="none"/>
+  <path d="M100 144 L120 156 M156 144 L136 156" stroke="#b88418" stroke-width="2.5"/>
+
+  <!-- Third-eye glowing diamond rune -->
+  <g filter="url(#glow)">
+    <path d="M128 88 L138 102 L128 116 L118 102 Z" fill="#180a02" stroke="url(#ember)" stroke-width="2.4"/>
+    <line x1="128" y1="93" x2="128" y2="111" stroke="#fff3a8" stroke-width="2.2"/>
+  </g>
+
+  <!-- Fierce slanted demonic eyes -->
+  <g filter="url(#glow)">
+    <path d="M98 124 L118 131 L114 140 L98 134 Z" fill="#1a0602" stroke="#ffb020" stroke-width="1.5"/>
+    <line x1="101" y1="131" x2="115" y2="134" stroke="url(#ember)" stroke-width="3" stroke-linecap="round"/>
+
+    <path d="M158 124 L138 131 L142 140 L158 134 Z" fill="#1a0602" stroke="#ffb020" stroke-width="1.5"/>
+    <line x1="155" y1="131" x2="141" y2="134" stroke="url(#ember)" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Hollow nostrils -->
+  <path d="M120 172 L125 182 L117 180 Z" fill="#f5c42a" opacity="0.85"/>
+  <path d="M136 172 L131 182 L139 180 Z" fill="#f5c42a" opacity="0.85"/>
+
+  <!-- Jagged triple-spiked hell-goat beard -->
+  <path d="M112 192 L104 220 L118 206 L128 238 L138 206 L152 220 L144 192 Z"
+        fill="url(#gold)" stroke="#241502" stroke-width="2" stroke-linejoin="round"/>
+</svg>

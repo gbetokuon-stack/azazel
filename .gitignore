@@ -1,0 +1,5 @@
+/target/
+/gui/azazel-gui
+*.swp
+*.swo
+.DS_Store

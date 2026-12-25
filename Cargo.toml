@@ -1,0 +1,14 @@
+[package]
+name = "azazel"
+version = "1.0.0"
+edition = "2021"
+description = "AZAZEL — Hell-Goat parallel agentic workspace (TUI & Desktop GUI)"
+
+[dependencies]
+ratatui = "0.29"
+crossterm = "0.28"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
