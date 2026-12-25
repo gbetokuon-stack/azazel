@@ -1,4 +1,7 @@
 /target/
+/node_modules/
+/.cloudflare/
+/dist/
 /gui/azazel-gui
 *.swp
 *.swo
