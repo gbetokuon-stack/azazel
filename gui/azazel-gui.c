@@ -179,28 +179,37 @@ static void launch_terminal_login(const char *provider, const char *profile_id) 
         inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL Isolated Antigravity Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
-            "HOME='%s' (command -v agy >/dev/null && agy login || antigravity || echo 'Install agy/antigravity CLI or use API Key mode'); "
+            "export HOME='%s'; "
+            "if command -v agy >/dev/null 2>&1; then agy login; "
+            "elif command -v antigravity >/dev/null 2>&1; then antigravity; "
+            "else echo 'agy/antigravity CLI not found in PATH. Use API Key mode in AZAZEL or sign in inside Antigravity.'; fi; "
             "echo; read -p 'Press Enter to close...' _",
             safe_id, profile_dir, profile_dir);
     } else if (strcmp(provider, "claude") == 0) {
         inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL Isolated Claude Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
-            "CLAUDE_CONFIG_DIR='%s' claude || CLAUDE_CONFIG_DIR='%s' claude auth login; "
+            "export CLAUDE_CONFIG_DIR='%s'; "
+            "if command -v claude >/dev/null 2>&1; then claude auth login || claude; "
+            "else echo 'claude CLI not found in PATH.'; fi; "
             "echo; read -p 'Press Enter to close...' _",
-            safe_id, profile_dir, profile_dir, profile_dir);
+            safe_id, profile_dir, profile_dir);
     } else if (strcmp(provider, "codex") == 0) {
         inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL Isolated Codex Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
-            "CODEX_HOME='%s' codex login; "
+            "export CODEX_HOME='%s'; "
+            "if command -v codex >/dev/null 2>&1; then codex login; "
+            "else echo 'codex CLI not found in PATH.'; fi; "
             "echo; read -p 'Press Enter to close...' _",
             safe_id, profile_dir, profile_dir);
     } else if (strcmp(provider, "gemini") == 0) {
         inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL Isolated Gemini Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
-            "HOME='%s' gemini; "
+            "export HOME='%s'; "
+            "if command -v gemini >/dev/null 2>&1; then gemini; "
+            "else echo 'gemini CLI not found in PATH.'; fi; "
             "echo; read -p 'Press Enter to close...' _",
             safe_id, profile_dir, profile_dir);
     } else {
