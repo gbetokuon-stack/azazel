@@ -1,0 +1,10 @@
+{
+  "name": "azazel-worker-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "deploy": "cf deploy",
+    "preview": "cf previews deploy"
+  }
+}
