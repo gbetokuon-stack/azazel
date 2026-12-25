@@ -173,7 +173,14 @@ static void launch_terminal_login(const char *provider, const char *profile_id) 
     mkdir(profile_dir, 0700);
 
     char inner_cmd[2048];
-    if (strcmp(provider, "claude") == 0) {
+    if (strcmp(provider, "antigravity") == 0) {
+        snprintf(inner_cmd, sizeof(inner_cmd),
+            "echo '=== AZAZEL Isolated Antigravity Login (%s) ==='; "
+            "echo 'Profile dir: %s'; "
+            "HOME='%s' (command -v agy >/dev/null && agy login || antigravity || echo 'Install agy/antigravity CLI or use API Key mode'); "
+            "echo; read -p 'Press Enter to close...' _",
+            safe_id, profile_dir, profile_dir);
+    } else if (strcmp(provider, "claude") == 0) {
         snprintf(inner_cmd, sizeof(inner_cmd),
             "echo '=== AZAZEL Isolated Claude Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
