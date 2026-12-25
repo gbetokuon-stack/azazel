@@ -11,14 +11,16 @@
 static void ensure_config_dir(char *out_dir, size_t max_len) {
     const char *home = getenv("HOME");
     if (!home) home = "/tmp";
-    snprintf(out_dir, max_len, "%s/.config/azazel", home);
-    char parent[PATH_MAX];
-    snprintf(parent, sizeof(parent), "%s/.config", home);
+    char *parent = g_strdup_printf("%s/.config", home);
+    char *cfg = g_strdup_printf("%s/.config/azazel", home);
+    char *profiles = g_strdup_printf("%s/profiles", cfg);
     mkdir(parent, 0700);
-    mkdir(out_dir, 0700);
-    char profiles[PATH_MAX];
-    snprintf(profiles, sizeof(profiles), "%s/profiles", out_dir);
+    mkdir(cfg, 0700);
     mkdir(profiles, 0700);
+    g_strlcpy(out_dir, cfg, max_len);
+    g_free(parent);
+    g_free(cfg);
+    g_free(profiles);
 }
 
 static void json_escape(const char *src, char *dst, size_t max_len) {
@@ -59,11 +61,12 @@ static char *read_file_text(const char *path) {
 }
 
 static char *build_system_json(void) {
-    char cfg_dir[PATH_MAX], acc_path[PATH_MAX];
+    char cfg_dir[PATH_MAX];
     ensure_config_dir(cfg_dir, sizeof(cfg_dir));
-    snprintf(acc_path, sizeof(acc_path), "%s/accounts.json", cfg_dir);
+    char *acc_path = g_strdup_printf("%s/accounts.json", cfg_dir);
 
     char *saved_accounts = read_file_text(acc_path);
+    g_free(acc_path);
     if (!saved_accounts || strlen(saved_accounts) < 2) {
         free(saved_accounts);
         saved_accounts = strdup("null");
@@ -121,14 +124,13 @@ static char *build_system_json(void) {
                         count ? "," : "", pe, be, commit);
                     count++;
                 }
-                strncpy(path, line + 9, sizeof(path) - 1);
-                strcpy(commit, "--------");
-                strcpy(branch, "detached");
+                g_strlcpy(path, line + 9, sizeof(path));
+                g_strlcpy(commit, "--------", sizeof(commit));
+                g_strlcpy(branch, "detached", sizeof(branch));
             } else if (strncmp(line, "HEAD ", 5) == 0) {
-                strncpy(commit, line + 5, 8);
-                commit[8] = '\0';
+                g_strlcpy(commit, line + 5, 9);
             } else if (strncmp(line, "branch refs/heads/", 18) == 0) {
-                strncpy(branch, line + 18, sizeof(branch) - 1);
+                g_strlcpy(branch, line + 18, sizeof(branch));
             }
         }
         if (path[0]) {
@@ -153,7 +155,7 @@ static char *build_system_json(void) {
 }
 
 static void launch_terminal_login(const char *provider, const char *profile_id) {
-    char cfg_dir[PATH_MAX], profile_dir[PATH_MAX];
+    char cfg_dir[PATH_MAX];
     ensure_config_dir(cfg_dir, sizeof(cfg_dir));
 
     /* Sanitize profile_id to safe [a-zA-Z0-9_-] */
@@ -167,54 +169,56 @@ static void launch_terminal_login(const char *provider, const char *profile_id) 
         }
     }
     safe_id[j] = '\0';
-    if (!safe_id[0]) strcpy(safe_id, "default");
+    if (!safe_id[0]) g_strlcpy(safe_id, "default", sizeof(safe_id));
 
-    snprintf(profile_dir, sizeof(profile_dir), "%s/profiles/%s", cfg_dir, safe_id);
+    char *profile_dir = g_strdup_printf("%s/profiles/%s", cfg_dir, safe_id);
     mkdir(profile_dir, 0700);
 
-    char inner_cmd[2048];
+    char *inner_cmd = NULL;
     if (strcmp(provider, "antigravity") == 0) {
-        snprintf(inner_cmd, sizeof(inner_cmd),
+        inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL Isolated Antigravity Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
             "HOME='%s' (command -v agy >/dev/null && agy login || antigravity || echo 'Install agy/antigravity CLI or use API Key mode'); "
             "echo; read -p 'Press Enter to close...' _",
             safe_id, profile_dir, profile_dir);
     } else if (strcmp(provider, "claude") == 0) {
-        snprintf(inner_cmd, sizeof(inner_cmd),
+        inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL Isolated Claude Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
             "CLAUDE_CONFIG_DIR='%s' claude || CLAUDE_CONFIG_DIR='%s' claude auth login; "
             "echo; read -p 'Press Enter to close...' _",
             safe_id, profile_dir, profile_dir, profile_dir);
     } else if (strcmp(provider, "codex") == 0) {
-        snprintf(inner_cmd, sizeof(inner_cmd),
+        inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL Isolated Codex Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
             "CODEX_HOME='%s' codex login; "
             "echo; read -p 'Press Enter to close...' _",
             safe_id, profile_dir, profile_dir);
     } else if (strcmp(provider, "gemini") == 0) {
-        snprintf(inner_cmd, sizeof(inner_cmd),
+        inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL Isolated Gemini Login (%s) ==='; "
             "echo 'Profile dir: %s'; "
             "HOME='%s' gemini; "
             "echo; read -p 'Press Enter to close...' _",
             safe_id, profile_dir, profile_dir);
     } else {
-        snprintf(inner_cmd, sizeof(inner_cmd),
+        inner_cmd = g_strdup_printf(
             "echo '=== AZAZEL API Key Profile (%s) ==='; "
             "echo 'Use the Add Account modal to paste your API key.'; "
             "echo; read -p 'Press Enter to close...' _",
             safe_id);
     }
 
-    char launch[2560];
-    snprintf(launch, sizeof(launch),
+    char *launch = g_strdup_printf(
         "(gnome-terminal -- bash -lc \"%s\" || x-terminal-emulator -e bash -lc \"%s\" || xterm -e bash -lc \"%s\") >/dev/null 2>&1 &",
         inner_cmd, inner_cmd, inner_cmd);
     int rc = system(launch);
     (void)rc;
+    g_free(launch);
+    g_free(inner_cmd);
+    g_free(profile_dir);
 }
 
 static void on_js_message(WebKitUserContentManager *mgr, WebKitJavascriptResult *res, gpointer user_data) {
@@ -227,25 +231,27 @@ static void on_js_message(WebKitUserContentManager *mgr, WebKitJavascriptResult 
     if (!raw) return;
 
     /* Simple prefix protocol: "SAVE:<json>" | "ENV:<shell_lines>" | "LOGIN:<provider>:<id>" */
-    char cfg_dir[PATH_MAX], path[PATH_MAX];
+    char cfg_dir[PATH_MAX];
     ensure_config_dir(cfg_dir, sizeof(cfg_dir));
 
     if (strncmp(raw, "SAVE:", 5) == 0) {
-        snprintf(path, sizeof(path), "%s/accounts.json", cfg_dir);
+        char *path = g_strdup_printf("%s/accounts.json", cfg_dir);
         FILE *fp = fopen(path, "wb");
         if (fp) {
             fputs(raw + 5, fp);
             fclose(fp);
             chmod(path, 0600);
         }
+        g_free(path);
     } else if (strncmp(raw, "ENV:", 4) == 0) {
-        snprintf(path, sizeof(path), "%s/active.env", cfg_dir);
+        char *path = g_strdup_printf("%s/active.env", cfg_dir);
         FILE *fp = fopen(path, "wb");
         if (fp) {
             fputs(raw + 4, fp);
             fclose(fp);
             chmod(path, 0600);
         }
+        g_free(path);
     } else if (strncmp(raw, "LOGIN:", 6) == 0) {
         const char *payload = raw + 6;
         const char *colon = strchr(payload, ':');
