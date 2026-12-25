@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./worker/index.js" with { type: "cf-worker" };
 
 export default defineConfig((ctx) => ({
@@ -8,6 +8,9 @@ export default defineConfig((ctx) => ({
     compatibilityDate: "2026-12-25",
     workersDev: true,
     previewUrls: true,
+    env: {
+      AI: bindings.ai(),
+    },
     // Independent observability config per test-and-debug.mdx:
     // Full sampling on Previews without inflating production telemetry.
     observability: ctx.isPreview

@@ -486,6 +486,80 @@
     display: flex; align-items: center; gap: 18px;
   }
 
+  /* ── AI CHAT VIEW ────────────────────────────────────────── */
+  .chat-shell {
+    display: flex; flex-direction: column;
+    height: calc(100vh - 108px);
+    min-height: 440px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .chat-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.015);
+  }
+  .chat-msgs {
+    flex: 1; overflow-y: auto;
+    padding: 18px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .msg {
+    max-width: 82%;
+    padding: 12px 15px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg-user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, rgba(var(--rgb-base), 0.22), rgba(var(--rgb-base), 0.12));
+    border: 1px solid var(--border-hi);
+    color: var(--bright);
+  }
+  .msg-ai {
+    align-self: flex-start;
+    background: #0b0906;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .msg-meta {
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: var(--muted);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+  }
+  .chat-chips {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    padding: 0 16px 10px;
+  }
+  .chat-input-bar {
+    display: flex; gap: 10px; align-items: flex-end;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: #090704;
+  }
+  #chatInput {
+    flex: 1;
+    resize: none;
+    background: #120f0a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+    min-height: 44px;
+    max-height: 140px;
+  }
+  #chatInput:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(var(--rgb-base), 0.14); }
+
   ::-webkit-scrollbar { width: 7px; }
   ::-webkit-scrollbar-thumb { background: rgba(var(--rgb-base), 0.28); border-radius: 99px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -504,7 +578,8 @@
     </div>
 
     <nav class="nav">
-      <button class="nav-item active" data-view="dashboard"><span class="ico">◆</span> Dashboard</button>
+      <button class="nav-item active" data-view="chat"><span class="ico">💬</span> AI Chat <span class="badge" style="background:rgba(60,224,142,0.2);color:var(--ok)">LIVE</span></button>
+      <button class="nav-item" data-view="dashboard"><span class="ico">◆</span> Dashboard</button>
       <button class="nav-item" data-view="accounts"><span class="ico">↻</span> Accounts <span class="badge" id="navAccBadge">0</span></button>
       <button class="nav-item" data-view="powertool"><span class="ico">✦</span> AGY Powertool <span class="badge mono" id="navTpsBadge">0 t/s</span></button>
       <button class="nav-item" data-view="worktrees"><span class="ico">⌥</span> Worktrees <span class="badge" id="navWtBadge">0</span></button>
@@ -542,8 +617,40 @@
     </header>
 
     <div class="content">
+      <!-- LIVE AI CHAT -->
+      <section class="view active" id="view-chat">
+        <div class="chat-shell">
+          <div class="chat-head">
+            <span class="pt-badge">WORKERS AI + BYO KEY</span>
+            <select id="chatModelSel">
+              <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Cloudflare AI · Llama 3.3 70B (Free)</option>
+              <option value="@cf/meta/llama-3.2-11b-vision-instruct">Cloudflare AI · Llama 3.2 11B (Fast)</option>
+              <option value="external">External API / Antigravity (from Config &amp; API)</option>
+            </select>
+            <span class="mono" style="margin-left:auto;font-size:11.5px;color:var(--dim)" id="chatStatusTxt">Ready · real tok/s synced to AGY Powertool</span>
+            <button class="btn btn-sm" id="chatClearBtn">↺ Clear</button>
+          </div>
+
+          <div class="chat-msgs" id="chatMsgs">
+            <div class="msg msg-ai">Chào bạn! Tôi là <strong>AZAZEL AI</strong> — chạy trực tiếp trên <strong>Cloudflare Workers AI</strong> (miễn phí trên account của bạn, không cần dán API key) hoặc chuyển sang <strong>External API / Antigravity</strong> trong mục <strong>Config &amp; API</strong>.<div class="msg-meta">ready · Workers AI + Auto-Rotation + AGY Powertool telemetry</div></div>
+          </div>
+
+          <div class="chat-chips">
+            <button class="pill" onclick="sendQuick('Chào bạn, bạn là ai và có thể giúp gì cho tôi?')">Giới thiệu</button>
+            <button class="pill" onclick="sendQuick('Viết nhanh 1 hàm Rust đảo ngược chuỗi tối ưu')">Code Rust</button>
+            <button class="pill" onclick="sendQuick('Cách tiết kiệm token tối đa khi dùng AI coding agent?')">Mẹo tiết kiệm token</button>
+            <button class="pill" onclick="sendQuick('Giải thích cách hoạt động của debugId trong Cloudflare Workers Previews')">Cloudflare debugId</button>
+          </div>
+
+          <div class="chat-input-bar">
+            <textarea id="chatInput" rows="1" placeholder="Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+            <button class="btn btn-primary" id="chatSendBtn" style="height:44px;padding:0 18px">Gửi ➤</button>
+          </div>
+        </div>
+      </section>
+
       <!-- DASHBOARD -->
-      <section class="view active" id="view-dashboard">
+      <section class="view" id="view-dashboard">
         <div class="kpi-grid">
           <div class="kpi"><div class="k-lbl">Active Account</div><div class="k-val" id="kpiActive" style="font-size:17px">—</div><div class="k-sub" id="kpiActiveSub">ready</div></div>
           <div class="kpi"><div class="k-lbl">Account Pool</div><div class="k-val" id="kpiPool">0</div><div class="k-sub" id="kpiReady">0 healthy / 0 exhausted</div></div>
@@ -1216,6 +1323,7 @@ window.deleteAcc = id => {
 
 /* ── NAVIGATION & EVENTS ─────────────────────────────────── */
 const VIEW_META = {
+  chat: ["AI Chat", "Real AI chat via Cloudflare Workers AI (free) or your external Antigravity/API endpoint"],
   dashboard: ["Dashboard", "Multi-account AI workspace with automatic token rotation"],
   accounts: ["Accounts & Auto-Rotation", "Login multiple accounts & rotate automatically when quota runs out"],
   powertool: ["AGY Powertool", "Live Context Window breakdown & real-time Tokens/Second telemetry plugin"],
@@ -1343,8 +1451,10 @@ function runCmd() {
   const arg = rest.join(" ");
   switch (cmd) {
     case "/help": case "help":
-      logEvent("Commands: /login  /rotate  /exhaust  /powertool  /config  /ctx  /tps  /accounts  /status  /theme  /ipc <q>  /worktrees  /agents  /skills  /clear");
+      logEvent("Commands: /chat  /login  /rotate  /exhaust  /powertool  /config  /ctx  /tps  /accounts  /status  /theme  /ipc <q>  /worktrees  /agents  /skills  /clear");
       break;
+    case "/chat":
+      switchView("chat"); break;
     case "/config": case "/preset":
       switchView("config"); break;
     case "/powertool": case "/ctx": case "/tps":
@@ -1901,6 +2011,147 @@ document.getElementById("cfgExportBtn").addEventListener("click", () => {
 });
 
 renderConfig();
+
+/* ═══════════════════════════════════════════════════════════════════
+   LIVE AI CHAT ENGINE (Cloudflare Workers AI + External API / BYO Key)
+   ═══════════════════════════════════════════════════════════════════ */
+const CHAT_API_URL = location.protocol.startsWith("http")
+  ? "/api/chat"
+  : "https://azazel-preview.gbetokuon.workers.dev/api/chat";
+const chatHistory = [];
+let chatBusy = false;
+
+function appendMsg(role, text, meta = "") {
+  const box = document.getElementById("chatMsgs");
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "user" ? "msg-user" : "msg-ai");
+  div.textContent = text;
+  if (meta) {
+    const m = document.createElement("div");
+    m.className = "msg-meta";
+    m.textContent = meta;
+    div.appendChild(m);
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+window.sendQuick = text => {
+  document.getElementById("chatInput").value = text;
+  sendChat();
+};
+
+async function sendChat() {
+  if (chatBusy) return;
+  const inp = document.getElementById("chatInput");
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  chatBusy = true;
+
+  const model = document.getElementById("chatModelSel").value;
+  const st = document.getElementById("chatStatusTxt");
+  const btn = document.getElementById("chatSendBtn");
+  btn.disabled = true; btn.textContent = "...";
+  st.textContent = "Generating...";
+
+  appendMsg("user", text);
+  chatHistory.push({ role: "user", content: text });
+  const thinking = appendMsg("assistant", "Đang suy nghĩ...", "waiting for response");
+  const tStart = performance.now();
+
+  try {
+    let reply = "", outTok = 0, inpTok = Math.max(10, Math.round(text.length / 4));
+    let usedModel = model;
+
+    if (model === "external") {
+      const ep = (state.endpoints || []).find(e => e.id === state.activeEndpointId);
+      if (!ep || !ep.apiKey) {
+        throw new Error("Chưa có API key ở mục Config & API (chọn Workers AI miễn phí hoặc nhập API key).");
+      }
+      usedModel = ep.model;
+      const endpointUrl = ep.url.replace(/\/$/, "") + "/chat/completions";
+      const r = await fetch(endpointUrl, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "authorization": `Bearer ${ep.apiKey}`
+        },
+        body: JSON.stringify({ model: ep.model, messages: chatHistory.slice(-12) })
+      });
+      if (r.status === 429 && state.autoRotate) {
+        rotateNow("chat: HTTP 429 quota hit");
+        throw new Error("API trả 429 (hết quota) — AZAZEL đã tự xoay sang tài khoản khác! Bấm Gửi lại.");
+      }
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error?.message || `HTTP ${r.status}`);
+      reply = d.choices?.[0]?.message?.content || JSON.stringify(d);
+      outTok = d.usage?.completion_tokens || Math.max(12, Math.round(reply.length / 4));
+      inpTok = d.usage?.prompt_tokens || inpTok;
+    } else {
+      const debugId = "chat-" + Date.now().toString(36);
+      const r = await fetch(CHAT_API_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-debug-id": debugId },
+        body: JSON.stringify({ model, messages: chatHistory.slice(-12) })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+      reply = d.reply || "(empty response)";
+      outTok = d.outputTokens || Math.max(12, Math.round(reply.length / 4));
+      inpTok = d.inputTokens || inpTok;
+    }
+
+    const durMs = Math.max(1, Math.round(performance.now() - tStart));
+    const tps = Number(((outTok / durMs) * 1000).toFixed(1));
+    thinking.textContent = reply;
+    const metaEl = document.createElement("div");
+    metaEl.className = "msg-meta";
+    metaEl.textContent = `${usedModel} · ${outTok} tok · ${tps} tok/s · ${durMs}ms`;
+    thinking.appendChild(metaEl);
+
+    chatHistory.push({ role: "assistant", content: reply });
+
+    // Feed real metrics into AGY Powertool HUD & active account quota!
+    PT.tpsNow = tps;
+    PT.peakTps = Math.max(PT.peakTps, tps);
+    PT.avgSum += tps; PT.avgCount++;
+    PT.ttftMs = durMs;
+    PT.outTotal += outTok;
+    PT.buckets.chat += inpTok + outTok;
+    PT.history.push(tps);
+    if (PT.history.length > 64) PT.history.shift();
+    PT.turnNo++;
+    PT.turns.unshift({ no: PT.turnNo, src: "live-chat", inp: inpTok, out: outTok, tps, ttft: durMs });
+    renderPtDom();
+
+    const act = state.accounts.find(a => a.id === state.activeId);
+    if (act) {
+      act.used = Math.min(act.limit, act.used + inpTok + outTok);
+      if (usagePct(act) >= state.threshold && state.autoRotate) rotateNow("chat: quota threshold");
+      else { persist(); renderAll(); }
+    }
+    st.textContent = `Last: ${tps} tok/s · ${durMs}ms`;
+  } catch (err) {
+    thinking.textContent = `⚠ Lỗi: ${err.message}`;
+    thinking.style.borderColor = "var(--bad)";
+    st.textContent = "Error — xem chi tiết trong khung chat";
+  } finally {
+    chatBusy = false;
+    btn.disabled = false; btn.textContent = "Gửi ➤";
+  }
+}
+
+document.getElementById("chatSendBtn").addEventListener("click", sendChat);
+document.getElementById("chatInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+document.getElementById("chatClearBtn").addEventListener("click", () => {
+  chatHistory.length = 0;
+  document.getElementById("chatMsgs").innerHTML = "";
+  appendMsg("assistant", "Đã xóa lịch sử chat. Nhắn gì cũng được!", "ready");
+});
 
 const t0 = performance.now();
 function anim(now) {

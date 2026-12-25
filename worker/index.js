@@ -1,8 +1,25 @@
 /**
  * AZAZEL Preview Worker
- * Implements structured JSON logging + `debugId` correlation
- * per Cloudflare Workers Previews test-and-debug.mdx.
+ * - Serves the full AZAZEL Hell-Goat Web Suite at GET /
+ * - Provides real AI Chat via Cloudflare Workers AI at POST /api/chat
+ * - Implements structured JSON logging + `debugId` correlation
+ *   per Cloudflare Workers Previews test-and-debug.mdx
  */
+import appHtml from "../gui/index.html?raw";
+
+const ALLOWED_MODELS = new Set([
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "@cf/meta/llama-3.2-11b-vision-instruct",
+]);
+
+const DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+const CORS_HEADERS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type, x-debug-id",
+};
+
 function logEvent(payload) {
   console.log(
     JSON.stringify({
@@ -25,19 +42,80 @@ export default {
     const isPreview =
       url.hostname.includes("-azazel-preview.") || url.searchParams.has("preview");
 
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: { ...CORS_HEADERS, "x-debug-id": debugId } });
+    }
+
+    // Serve full AZAZEL GUI right at root /
+    if ((request.method === "GET" || request.method === "HEAD") && (url.pathname === "/" || url.pathname === "/index.html")) {
+      logEvent({
+        level: "info",
+        event: "serve_ui",
+        method: request.method,
+        path: url.pathname,
+        status: 200,
+        durationMs: Date.now() - start,
+        isPreview,
+        debugId,
+      });
+      return new Response(request.method === "HEAD" ? null : appHtml, {
+        status: 200,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "x-debug-id": debugId,
+          "cache-control": "public, max-age=60",
+        },
+      });
+    }
+
     let status = 200;
     let body;
 
-    if (url.pathname === "/api/health" || url.pathname === "/") {
+    if (url.pathname === "/api/chat" && request.method === "POST") {
+      try {
+        const reqJson = await request.json();
+        const model = ALLOWED_MODELS.has(reqJson?.model) ? reqJson.model : DEFAULT_MODEL;
+        const rawMsgs = Array.isArray(reqJson?.messages) ? reqJson.messages : [];
+        const messages = [
+          {
+            role: "system",
+            content:
+              "You are AZAZEL, a sharp, concise AI coding assistant running on Cloudflare Workers AI. Reply clearly in the user's language (Vietnamese if they write Vietnamese).",
+          },
+          ...rawMsgs
+            .slice(-12)
+            .filter((m) => m && typeof m.content === "string" && (m.role === "user" || m.role === "assistant"))
+            .map((m) => ({ role: m.role, content: m.content.slice(0, 8000) })),
+        ];
+
+        const aiResult = await env.AI.run(model, { messages, max_tokens: 1024 });
+        const reply =
+          typeof aiResult?.response === "string"
+            ? aiResult.response
+            : aiResult?.choices?.[0]?.message?.content || JSON.stringify(aiResult);
+        const inputTokens =
+          aiResult?.usage?.prompt_tokens ||
+          Math.max(8, Math.round(messages.map((m) => m.content.length).reduce((a, b) => a + b, 0) / 4));
+        const outputTokens =
+          aiResult?.usage?.completion_tokens || Math.max(8, Math.round(reply.length / 4));
+
+        body = { ok: true, model, reply, inputTokens, outputTokens, debugId };
+      } catch (err) {
+        status = 500;
+        body = { ok: false, error: err instanceof Error ? err.message : String(err), debugId };
+      }
+    } else if (url.pathname === "/api/health") {
       body = {
         ok: true,
         service: "azazel-preview",
+        hasWorkersAI: Boolean(env?.AI),
+        defaultModel: DEFAULT_MODEL,
         isPreview,
         debugId,
         ray: request.headers.get("cf-ray") || null,
         colo: request.cf?.colo || null,
         timestamp: new Date().toISOString(),
-        endpoints: ["/api/health", "/api/debug?debugId=<id>"],
+        endpoints: ["/", "/api/chat", "/api/health", "/api/debug?debugId=<id>"],
       };
     } else if (url.pathname === "/api/debug") {
       body = {
@@ -46,6 +124,7 @@ export default {
         method: request.method,
         path: url.pathname,
         isPreview,
+        hasWorkersAI: Boolean(env?.AI),
         hasDebugQuery: url.searchParams.has("debugId"),
         hasDebugHeader: request.headers.has("x-debug-id"),
         colo: request.cf?.colo || null,
@@ -54,34 +133,29 @@ export default {
       };
     } else {
       status = 404;
-      body = {
-        ok: false,
-        error: "not_found",
-        path: url.pathname,
-        debugId,
-      };
+      body = { ok: false, error: "not_found", path: url.pathname, debugId };
     }
 
-    const durationMs = Date.now() - start;
     logEvent({
       level: status >= 400 ? "warn" : "info",
       event: "http_request",
       method: request.method,
       path: url.pathname,
       status,
-      durationMs,
+      durationMs: Date.now() - start,
       isPreview,
       debugId,
       ray: request.headers.get("cf-ray") || null,
     });
 
-    const headers = {
-      "content-type": "application/json; charset=utf-8",
-      "x-debug-id": debugId,
-    };
-
-    void env;
     void ctx;
-    return new Response(JSON.stringify(body, null, 2), { status, headers });
+    return new Response(JSON.stringify(body, null, 2), {
+      status,
+      headers: {
+        ...CORS_HEADERS,
+        "content-type": "application/json; charset=utf-8",
+        "x-debug-id": debugId,
+      },
+    });
   },
 };
